@@ -35,8 +35,19 @@
 .titulo {
   margin: 0;
   font-family: var(--fuente-titulo);
-  font-size: 1.6rem;
+  font-size: clamp(1.6rem, 2.6vw, 2rem);
+  letter-spacing: -0.01em;
   color: var(--color-azul-2);
+}
+
+.pagina .titulo::after {
+  content: '';
+  display: block;
+  width: 44px;
+  height: 4px;
+  margin-top: 8px;
+  background: var(--color-acento);
+  border-radius: 4px;
 }
 
 .sub {
@@ -90,6 +101,7 @@
 .btn.primario {
   color: var(--btn-texto);
   background: var(--btn-fondo);
+  box-shadow: 0 6px 16px rgba(27, 38, 68, 0.18);
 }
 
 .btn.primario:hover:not(:disabled) {
@@ -97,13 +109,14 @@
 }
 
 .btn.secundario {
-  color: var(--color-texto);
-  background: #fff;
+  color: var(--color-azul-2);
+  background: var(--color-superficie);
   border-color: var(--color-borde-fuerte);
 }
 
 .btn.secundario:hover:not(:disabled) {
-  background: var(--color-fondo);
+  background: var(--color-crema);
+  border-color: var(--color-acento);
 }
 
 .btn.peligro {
@@ -194,7 +207,7 @@
 }
 
 .entrada:focus-visible {
-  outline: 3px solid rgba(47, 63, 112, 0.18);
+  outline: 3px solid rgba(201, 168, 119, 0.45);
   border-color: var(--color-azul-1);
 }
 
@@ -242,10 +255,10 @@
 
 /* ───── Estados vacíos y de carga ───── */
 .estado {
-  padding: 40px 20px;
+  padding: 44px 20px;
   text-align: center;
   color: var(--color-texto-suave);
-  background: #fff;
+  background: var(--color-superficie);
   border: 1px dashed var(--color-borde-fuerte);
   border-radius: var(--radio-md);
 }
@@ -266,9 +279,12 @@
 .pestanas {
   display: flex;
   gap: 4px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  border-bottom: 1px solid var(--color-borde);
+  flex-wrap: wrap;
+  padding: 5px;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  box-shadow: var(--sombra-sm);
 }
 
 .pestana {
@@ -276,28 +292,28 @@
   flex: none;
   align-items: center;
   gap: 8px;
-  margin-bottom: -1px;
-  padding: 10px 16px;
+  padding: 9px 16px;
   font: inherit;
   font-weight: 600;
   color: var(--color-texto-suave);
   background: none;
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-radius: var(--radio-sm);
   cursor: pointer;
 }
 
 .pestana:hover {
-  color: var(--color-texto);
+  color: var(--color-azul-2);
+  background: var(--color-crema);
 }
 
 .pestana.activa {
-  color: var(--color-azul-2);
-  border-bottom-color: var(--color-azul-2);
+  color: #fff;
+  background: var(--color-azul-2);
 }
 
 .pestana:focus-visible {
-  outline: 3px solid rgba(47, 63, 112, 0.25);
+  outline: 3px solid var(--color-acento);
   outline-offset: -3px;
 }
 
@@ -305,8 +321,13 @@
   padding: 1px 8px;
   font-size: 0.75rem;
   color: var(--color-texto-suave);
-  background: #f2f4f7;
+  background: var(--color-fondo);
   border-radius: 999px;
+}
+
+.pestana.activa .cuenta {
+  color: var(--color-azul-2);
+  background: var(--color-acento);
 }
 
 /* ───── Tablas ───── */
@@ -333,11 +354,11 @@
 
 .tabla th {
   font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-weight: 700;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: var(--color-texto-suave);
-  background: var(--color-fondo);
+  color: var(--color-acento-texto);
+  background: var(--color-superficie-suave);
   border-bottom: 1px solid var(--color-borde);
 }
 
@@ -346,7 +367,7 @@
 }
 
 .tabla tbody tr:hover td {
-  background: #fcfcfd;
+  background: var(--color-superficie-suave);
 }
 
 .tabla .num {
@@ -367,12 +388,12 @@
 
 .chip.neutro {
   color: var(--color-azul-2);
-  background: #f2f4f7;
+  background: var(--color-fondo);
 }
 
 .chip.inactivo {
   color: var(--color-texto-suave);
-  background: #f2f4f7;
+  background: var(--color-fondo);
 }
 
 /* ───── Tarjetas ───── */
@@ -389,9 +410,10 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 18px;
-  background: #fff;
+  padding: 20px;
+  background: var(--color-superficie);
   border: 1px solid var(--color-borde);
+  border-top: 3px solid var(--color-acento);
   border-radius: var(--radio-md);
   box-shadow: var(--sombra-sm);
 }
@@ -424,14 +446,15 @@
   max-height: calc(100dvh - 32px);
   padding: 0;
   color: var(--color-texto);
-  background: #fff;
+  background: var(--color-superficie);
   border: 0;
-  border-radius: 16px;
+  border-top: 5px solid var(--color-acento);
+  border-radius: 18px;
   box-shadow: var(--sombra-modal);
 }
 
 .dialogo::backdrop {
-  background: rgba(16, 24, 40, 0.5);
+  background: rgba(13, 19, 36, 0.6);
 }
 
 .forma {
@@ -481,4 +504,33 @@
   .cabecera > .btn {
     width: 100%;
   }
+}
+
+/* ───── Cifras destacadas (resúmenes y saldo) ───── */
+.pagina .resumen .stat {
+  border-top: 3px solid var(--color-acento);
+}
+
+/* La cifra principal va en azul marino. */
+.pagina .resumen .stat:first-child,
+.pagina .saldo:not(.deuda) {
+  background: linear-gradient(140deg, var(--color-azul-1), var(--color-azul-2) 75%);
+  border-color: var(--color-azul-2);
+  border-top-color: var(--color-acento);
+  box-shadow: var(--sombra-md);
+}
+
+.pagina .resumen .stat:first-child .stat-etiqueta,
+.pagina .saldo:not(.deuda) .saldo-etiqueta,
+.pagina .saldo:not(.deuda) .saldo-nota {
+  color: var(--color-inverso-suave);
+}
+
+.pagina .resumen .stat:first-child .stat-valor,
+.pagina .saldo:not(.deuda) .saldo-valor {
+  color: #fff;
+}
+
+.pagina .resumen .stat:first-child .stat-valor.negativo {
+  color: var(--color-error);
 }

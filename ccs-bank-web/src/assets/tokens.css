@@ -11,12 +11,15 @@
   --color-azul-3: #0d1324;
 
   /* Aplicación (interfaz clara) */
-  --color-fondo: #f8f9fb;
+  --color-fondo: #f6f3ec;
   --color-superficie: #ffffff;
-  --color-borde: #e7e9ee;
-  --color-borde-fuerte: #d3d7df;
-  --color-texto: #1f2937;
-  --color-texto-suave: #667085;
+  --color-superficie-suave: #faf7f0;
+  --color-acento-texto: #86662f; /* dorado legible sobre fondo claro */
+  --color-inverso-suave: #c5ccdd; /* texto secundario sobre azul marino */
+  --color-borde: #e8e2d4;
+  --color-borde-fuerte: #d8cfbb;
+  --color-texto: #1d2433;
+  --color-texto-suave: #5f6779;
   --color-texto-inverso: #ffffff;
   --color-error: #ffb4b4;
 
@@ -48,11 +51,11 @@
   --fuente-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* Forma */
-  --radio-sm: 8px;
-  --radio-md: 12px;
+  --radio-sm: 10px;
+  --radio-md: 16px;
   --radio-lg: 28px;
-  --sombra-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
-  --sombra-md: 0 8px 24px rgba(16, 24, 40, 0.1);
+  --sombra-sm: 0 1px 2px rgba(27, 38, 68, 0.05), 0 4px 14px rgba(27, 38, 68, 0.05);
+  --sombra-md: 0 14px 32px rgba(27, 38, 68, 0.14);
   --sombra-modal: 0 24px 60px rgba(16, 24, 40, 0.28);
 }
 

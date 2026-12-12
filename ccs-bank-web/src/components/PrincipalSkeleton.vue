@@ -49,8 +49,7 @@ import BaseSkeleton from './BaseSkeleton.vue'
   flex: 0 0 256px;
   gap: 10px;
   padding: 24px 14px;
-  background: #fff;
-  border-right: 1px solid var(--color-borde);
+  background: var(--color-azul-2);
 }
 
 .sk-marca {

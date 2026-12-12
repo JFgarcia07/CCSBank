@@ -133,9 +133,8 @@ async function salir() {
   height: 100vh;
   height: 100dvh;
   padding: 20px 14px;
-  color: var(--color-texto);
-  background: #fff;
-  border-right: 1px solid var(--color-borde);
+  color: #fff;
+  background: linear-gradient(180deg, var(--color-azul-2), var(--color-azul-3));
 }
 
 .marca {
@@ -143,29 +142,31 @@ async function salir() {
   align-items: center;
   gap: 12px;
   padding: 4px 8px 22px;
-  margin-bottom: 10px;
-  border-bottom: 1px solid var(--color-borde);
+  margin-bottom: 14px;
+  border-bottom: 1px solid rgba(201, 168, 119, 0.35);
 }
 
 .marca-logo {
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
+  background: #fff;
   border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--color-acento);
 }
 
 .marca-nombre {
   margin: 0;
   font-family: var(--fuente-titulo);
-  font-size: 1.1rem;
+  font-size: 1.15rem;
   font-weight: 700;
-  color: var(--color-azul-2);
+  color: #fff;
 }
 
 .marca-sub {
   margin: 0;
   font-size: 0.68rem;
   letter-spacing: 0.04em;
-  color: var(--color-texto-suave);
+  color: var(--color-acento);
 }
 
 .menu {
@@ -187,7 +188,7 @@ async function salir() {
   font: inherit;
   font-size: 0.92rem;
   font-weight: 500;
-  color: #475467;
+  color: var(--color-inverso-suave);
   text-decoration: none;
   text-align: left;
   background: none;
@@ -197,31 +198,20 @@ async function salir() {
 
 .item:not(.pendiente):hover,
 .salir:hover {
-  color: var(--color-azul-2);
-  background: #f4f5f7;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .item:focus-visible,
 .salir:focus-visible {
-  outline: 2px solid var(--color-azul-1);
+  outline: 2px solid var(--color-acento);
   outline-offset: 1px;
 }
 
 .item.activo {
   font-weight: 600;
   color: var(--color-azul-2);
-  background: var(--color-crema);
-}
-
-.item.activo::before {
-  content: '';
-  position: absolute;
-  left: -14px;
-  top: 8px;
-  bottom: 8px;
-  width: 4px;
   background: var(--color-acento);
-  border-radius: 0 4px 4px 0;
 }
 
 .pendiente {
@@ -235,8 +225,8 @@ async function salir() {
   font-size: 0.62rem;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--color-texto-suave);
-  border: 1px solid var(--color-borde-fuerte);
+  color: var(--color-inverso-suave);
+  border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 999px;
 }
 
@@ -254,7 +244,7 @@ async function salir() {
 .salir {
   margin-top: 10px;
   cursor: pointer;
-  border-top: 1px solid var(--color-borde);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 0 0 var(--radio-sm) var(--radio-sm);
   padding-top: 16px;
 }
@@ -276,15 +266,17 @@ async function salir() {
   gap: 14px;
   height: 68px;
   padding: 0 28px;
-  background: #fff;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--color-borde);
 }
 
 .barra-titulo {
   margin: 0;
   font-family: var(--fuente-titulo);
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   font-weight: 600;
+  color: var(--color-azul-2);
 }
 
 .usuario {
@@ -305,7 +297,7 @@ async function salir() {
   font-weight: 600;
   color: var(--color-azul-2);
   background: var(--color-crema);
-  border: 1px solid #e6dcc4;
+  border: 2px solid var(--color-acento);
   border-radius: 50%;
 }
 
@@ -338,7 +330,7 @@ async function salir() {
   height: 40px;
   color: var(--color-texto);
   background: none;
-  border: 1px solid #d5dbe6;
+  border: 1px solid var(--color-borde-fuerte);
   border-radius: var(--radio-sm);
   cursor: pointer;
 }
