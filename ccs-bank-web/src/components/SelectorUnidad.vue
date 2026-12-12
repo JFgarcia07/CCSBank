@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import logo from '@/assets/logo-ccs-color-600.webp'
 import { semanaCorta } from '@/lib/semana'
 import type { Unidad } from '@/types/unidades'
 
@@ -38,19 +39,26 @@ const etiqueta = (u: Unidad) =>
 
     <div v-for="g in elegida ? [] : anios" :key="g.anio" class="anio">
       <h2 class="anio-titulo">{{ g.anio }}</h2>
-      <div class="botones">
-        <button
-          v-for="u in g.lista"
-          :key="u.id"
-          type="button"
-          class="unidad"
-          :class="{ actual: u.estado === 'actual' && !u.cerrada }"
-          @click="seleccion = u.id"
-        >
-          <strong>{{ nombreCorto(u) }}</strong>
-          <span>{{ fechas(u) }}</span>
-          <span class="marca">{{ etiqueta(u) }}</span>
-        </button>
+      <!-- Cada botón lleva una cuarta parte del logo: los cuatro juntos lo completan. -->
+      <div class="marco">
+        <div class="botones" :style="{ '--logo': `url(${logo})` }">
+          <button
+            v-for="u in g.lista"
+            :key="u.id"
+            type="button"
+            class="unidad"
+            :class="{ actual: u.estado === 'actual' && !u.cerrada }"
+            :style="{ '--i': u.numero - 1, gridColumn: u.numero }"
+            @click="seleccion = u.id"
+          >
+            <span class="trozo" aria-hidden="true"></span>
+            <span class="texto">
+              <strong>{{ nombreCorto(u) }}</strong>
+              <span>{{ fechas(u) }}</span>
+              <span class="marca">{{ etiqueta(u) }}</span>
+            </span>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -95,50 +103,98 @@ const etiqueta = (u: Unidad) =>
   color: var(--color-texto-suave);
 }
 
+.marco {
+  container-type: inline-size;
+}
+
 .botones {
+  --hueco: 8px;
+  --ancho: min(98px, 11vh, (100cqw - 3 * var(--hueco) - 4px) / 4);
+  /* El logo es cuadrado: mide de alto lo mismo que los cuatro botones juntos de ancho. */
+  --lado: calc(4 * var(--ancho) + 3 * var(--hueco));
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(4, var(--ancho));
+  justify-content: center;
+  gap: var(--hueco);
+  padding: 6px 2px 2px;
 }
 
 .unidad {
   display: flex;
-  min-height: 140px;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 20px;
+  align-items: stretch;
+  padding: 0;
+  overflow: hidden;
   font: inherit;
-  color: var(--color-texto-suave);
   cursor: pointer;
   background: #fff;
-  border: 2px solid var(--color-borde);
+  border: 0;
   border-radius: var(--radio-md);
-}
-
-.unidad strong {
-  font-family: var(--fuente-titulo);
-  font-size: 1.35rem;
-  color: var(--color-azul-2);
+  box-shadow: 0 0 0 1px var(--color-borde);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .unidad:hover,
 .unidad:focus-visible {
-  border-color: var(--color-azul-2);
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--color-azul-2),
+    0 8px 18px rgba(27, 38, 68, 0.18);
+  transform: translateY(-4px);
+}
+
+.trozo {
+  display: block;
+  height: var(--lado);
+  background-image: var(--logo);
+  background-repeat: no-repeat;
+  background-size: var(--lado) var(--lado);
+  background-position: calc(var(--i) * -1 * (var(--ancho) + var(--hueco))) 0;
+}
+
+.texto {
+  display: flex;
+  height: 170px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  gap: 6px;
+  padding: 12px 0;
+  font-size: 0.85rem;
+  color: var(--color-texto-suave);
+  white-space: nowrap;
+  border-top: 1px solid var(--color-borde);
+  writing-mode: vertical-rl;
+}
+
+.texto strong {
+  font-family: var(--fuente-titulo);
+  font-size: 1.25rem;
+  color: var(--color-azul-2);
+}
+
+.marca {
+  font-size: 0.75rem;
 }
 
 .unidad.actual {
-  border-color: var(--color-azul-2);
+  box-shadow: 0 0 0 3px var(--color-azul-2);
+}
+
+.unidad.actual .texto,
+.unidad.actual .texto strong {
+  color: #fff;
+}
+
+.unidad.actual .texto {
+  background: var(--color-azul-2);
 }
 
 .unidad.actual .marca {
   font-weight: 700;
-  color: var(--ok-texto);
-}
-
-.marca {
-  font-size: 0.8rem;
 }
 
 .aviso {
