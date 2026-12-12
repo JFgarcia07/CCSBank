@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import Alerta from '@/components/Alerta.vue'
 import SelectorUnidad from '@/components/SelectorUnidad.vue'
 import { mensajeDeError } from '@/lib/errores'
@@ -47,7 +47,7 @@ const fecha = (iso: string) =>
   new Date(iso).toLocaleDateString('es-GT', { day: '2-digit', month: 'short', year: 'numeric' })
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('es-GT', { hour: '2-digit', minute: '2-digit' })
 
-const { unidades, unidadId, unidad, errorUnidades, cargarUnidades } = useUnidades()
+const { unidades, unidadesListas, unidadId, unidad, enPortada, errorUnidades, cargarUnidades } = useUnidades()
 
 /** La unidad elegida fija el rango de fechas. */
 function aplicarUnidad() {
@@ -65,13 +65,15 @@ const totalPaginas = computed(() => (estado.value ? Math.max(1, Math.ceil(estado
 async function cargar() {
   cargando.value = true
   errorCarga.value = ''
+  const periodo = unidadId.value
   try {
-    estado.value = await cuentaService.estadoDeCuenta({
+    const datos = await cuentaService.estadoDeCuenta({
       tipo: filtros.tipo || undefined,
       desde: filtros.desde,
       hasta: filtros.hasta,
       pagina: pagina.value,
     })
+    if (periodo === unidadId.value) estado.value = datos // ignora respuestas de otra unidad
   } catch (e) {
     errorCarga.value = mensajeDeError(e, 'No se pudo cargar tu estado de cuenta.')
   } finally {
@@ -82,7 +84,16 @@ async function cargar() {
 onMounted(async () => {
   await cargarUnidades()
   aplicarUnidad()
-  await cargar()
+  if (!enPortada.value) await cargar()
+})
+
+watch(unidadId, () => {
+  estado.value = null
+  if (!unidadesListas.value || enPortada.value) return
+  filtros.tipo = ''
+  pagina.value = 1
+  aplicarUnidad()
+  cargar()
 })
 
 function filtrar() {
@@ -92,11 +103,6 @@ function filtrar() {
 
 function limpiar() {
   filtros.tipo = ''
-  aplicarUnidad()
-  filtrar()
-}
-
-function cambiarUnidad() {
   aplicarUnidad()
   filtrar()
 }
@@ -116,9 +122,11 @@ function irPagina(delta: number) {
       </div>
     </header>
 
-    <SelectorUnidad v-if="unidades.length" v-model="unidadId" :unidades="unidades" :error="errorUnidades" @cambio="cambiarUnidad" />
+    <SelectorUnidad v-if="unidades.length" v-model="unidadId" :unidades="unidades" :error="errorUnidades" />
 
-    <p v-if="cargando && !estado" class="estado" role="status">Cargando tu estado de cuenta…</p>
+    <template v-if="enPortada" />
+
+    <p v-else-if="cargando && !estado" class="estado" role="status">Cargando tu estado de cuenta…</p>
 
     <div v-else-if="errorCarga && !estado" class="estado error" role="alert">
       <p>{{ errorCarga }}</p>

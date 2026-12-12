@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import Alerta from '@/components/Alerta.vue'
 import AvatarAlumno from '@/components/AvatarAlumno.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
@@ -15,7 +15,7 @@ import type { ClaseAula, DatosTrabajo, ResumenAula, TrabajoAula } from '@/types/
 import type { Unidad } from '@/types/unidades'
 
 const auth = useAuthStore()
-const { unidades, unidadId, unidad, errorUnidades, cargarUnidades, usarLista } = useUnidades()
+const { unidades, unidadesListas, unidadId, unidad, enPortada, errorUnidades, cargarUnidades, usarLista } = useUnidades()
 const unidadesAbierto = ref(false)
 /** Una unidad pasada se consulta, no se cambia. */
 const soloLectura = computed(() => unidad.value?.estado === 'pasada')
@@ -107,7 +107,7 @@ async function recargarAula() {
 }
 
 async function cargarClase() {
-  if (!claseId.value) return
+  if (!claseId.value || enPortada.value) return
   cargando.value = true
   errorCarga.value = ''
   aviso.value = ''
@@ -120,6 +120,13 @@ async function cargarClase() {
     cargando.value = false
   }
 }
+
+watch(unidadId, () => {
+  resumen.value = null
+  trabajos.value = []
+  transAbierto.value = false
+  cargarClase()
+})
 
 onMounted(async () => {
   await cargarUnidades()
@@ -338,15 +345,18 @@ async function confirmarEliminar() {
     </header>
 
     <SelectorUnidad
+      v-if="unidadesListas"
       v-model="unidadId"
       :unidades="unidades"
       :error="errorUnidades"
       :puede-administrar="auth.usuario?.rol === 'ADMIN'"
-      @cambio="cargarClase"
       @administrar="unidadesAbierto = true"
     />
 
-    <p v-if="cargandoClases" class="estado" role="status">Cargando…</p>
+    <!-- En la portada solo se ven los botones de las unidades. -->
+    <template v-if="enPortada" />
+
+    <p v-else-if="cargandoClases" class="estado" role="status">Cargando…</p>
 
     <div v-else-if="errorCarga && !resumen" class="estado error" role="alert">
       <p>{{ errorCarga }}</p>

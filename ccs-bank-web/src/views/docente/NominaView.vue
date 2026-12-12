@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import Alerta from '@/components/Alerta.vue'
 import ConceptoFormDialog from '@/components/ConceptoFormDialog.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
@@ -20,7 +20,7 @@ import type { ConceptoNomina, DetalleNomina, MovimientoNomina, TipoMovimiento } 
 const clases = ref<ClaseAula[]>([])
 const claseId = ref('')
 const auth = useAuthStore()
-const { unidades, unidadId, unidad, errorUnidades, cargarUnidades, usarLista } = useUnidades()
+const { unidades, unidadesListas, unidadId, unidad, enPortada, errorUnidades, cargarUnidades, usarLista } = useUnidades()
 const unidadesAbierto = ref(false)
 const unidadEnCurso = computed(() => unidades.value.find((u) => u.estado === 'actual') ?? null)
 
@@ -70,7 +70,7 @@ async function recargar() {
 }
 
 async function cargarClase() {
-  if (!claseId.value) return
+  if (!claseId.value || enPortada.value) return
   cargando.value = true
   errorCarga.value = ''
   aviso.value = ''
@@ -84,6 +84,11 @@ async function cargarClase() {
     cargando.value = false
   }
 }
+
+watch(unidadId, () => {
+  detalle.value = null
+  cargarClase()
+})
 
 onMounted(async () => {
   await cargarUnidades()
@@ -353,16 +358,19 @@ async function borrar() {
     </header>
 
     <SelectorUnidad
+      v-if="unidadesListas"
       v-model="unidadId"
       :unidades="unidades"
       :error="errorUnidades"
       :puede-administrar="auth.usuario?.rol === 'ADMIN'"
-      @cambio="cargarClase"
       @administrar="unidadesAbierto = true"
     />
     <UnidadesDialog v-model="unidadesAbierto" :unidades="unidades" @cambio="alCambiarUnidades" />
 
-    <p v-if="cargandoClases" class="estado" role="status">Cargando…</p>
+    <!-- En la portada solo se ven los botones de las unidades. -->
+    <template v-if="enPortada" />
+
+    <p v-else-if="cargandoClases" class="estado" role="status">Cargando…</p>
 
     <div v-else-if="errorCarga && !detalle" class="estado error" role="alert">
       <p>{{ errorCarga }}</p>
