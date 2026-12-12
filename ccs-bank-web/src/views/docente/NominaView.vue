@@ -22,7 +22,11 @@ const claseId = ref('')
 const auth = useAuthStore()
 const { unidades, unidadesListas, unidadId, unidad, enPortada, errorUnidades, cargarUnidades, usarLista } = useUnidades()
 const unidadesAbierto = ref(false)
-const unidadEnCurso = computed(() => unidades.value.find((u) => u.estado === 'actual') ?? null)
+/** Unidad en la que cuenta lo que se emite hoy: la que está en curso o, entre unidades, la siguiente. */
+const unidadQueRecibe = computed(
+  () =>
+    unidades.value.find((u) => u.estado === 'actual') ?? unidades.value.find((u) => u.estado === 'futura') ?? null,
+)
 
 function alCambiarUnidades(lista: Unidad[]) {
   usarLista(lista)
@@ -442,10 +446,13 @@ async function borrar() {
         </button>
       </div>
 
-      <Alerta v-if="pestana === 'emitir' && unidad && unidad.estado !== 'actual'" tipo="aviso">
+      <Alerta v-if="pestana === 'emitir' && unidad && unidad.id !== unidadQueRecibe?.id" tipo="aviso">
         Estás viendo {{ unidad.nombre }}. Lo que emitas ahora se registra con la fecha de hoy
-        {{ unidadEnCurso ? `y cuenta en ${unidadEnCurso.nombre}` : 'y no cae en ninguna unidad' }}; el historial de abajo
-        muestra solo {{ unidad.nombre }}.
+        {{ unidadQueRecibe ? `y cuenta en ${unidadQueRecibe.nombre}` : 'y no cae en ninguna unidad' }}; el historial
+        de abajo muestra solo {{ unidad.nombre }}.
+      </Alerta>
+      <Alerta v-else-if="pestana === 'emitir' && unidad && unidad.estado === 'futura'" tipo="info">
+        {{ unidad.nombre }} todavía no empieza, pero lo que emitas ahora ya cuenta en ella.
       </Alerta>
 
       <p v-if="cargando" class="estado" role="status">Cargando clase…</p>

@@ -57,7 +57,7 @@ export class AulaService {
    */
   private asignacionDe(rango: RangoUnidad | null): Prisma.AsignacionWhereInput {
     if (rango?.estado !== 'pasada') return { hasta: null };
-    return { desde: { lte: rango.hasta }, OR: [{ hasta: null }, { hasta: { gte: rango.desde } }] };
+    return { desde: { lte: rango.hasta }, OR: [{ hasta: null }, { hasta: { gte: rango.inicio } }] };
   }
 
   private formatearTrabajo(t: TrabajoConAsignado) {
@@ -200,7 +200,7 @@ export class AulaService {
       totalPorCobrar = totalPorCobrar.plus(pendiente);
       // Unidad pasada: saldo al cierre. Unidad futura: todavía no hay nada.
       const saldo =
-        rango?.estado === 'futura'
+        rango && rango.desde > new Date()
           ? new Prisma.Decimal(0)
           : ((alCierre ? a.cuenta && alCierre.get(a.cuenta.id) : a.cuenta?.saldo) ?? new Prisma.Decimal(0));
       const mov = (a.cuenta && porCuenta.get(a.cuenta.id)) || { bonus: new Prisma.Decimal(0), fines: new Prisma.Decimal(0) };

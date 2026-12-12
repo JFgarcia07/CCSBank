@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client.js';
 import type { UsuarioAutenticado } from '../../common/tipos/usuario-autenticado.js';
-import { fechaDeCobro, rangoDe } from '../../common/unidades.js';
+import { fechaDeCobro, rangosDe } from '../../common/unidades.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 const dinero = (d: Prisma.Decimal | null | undefined) => (d ?? new Prisma.Decimal(0)).toFixed(2);
@@ -140,7 +140,7 @@ export class CuentaService {
       }
 
       const ahora = new Date();
-      const rangos = (await tx.unidad.findMany()).map(rangoDe);
+      const rangos = rangosDe(await tx.unidad.findMany());
       let total = new Prisma.Decimal(0);
       let cobrados = 0;
 

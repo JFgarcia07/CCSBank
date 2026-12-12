@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Prisma } from '../../generated/prisma/client.js';
-import { fechaDeCobro, rangoDe } from '../../common/unidades.js';
+import { fechaDeCobro, rangoDe, rangosDe } from '../../common/unidades.js';
 import { montoAPerder } from './cierre.js';
 
 const d = (n: number) => new Prisma.Decimal(n);
@@ -50,5 +50,27 @@ describe('fecha de un cobro', () => {
 
   it('un pago emitido fuera de la unidad lleva la fecha real', () => {
     expect(fechaDeCobro(new Date('2020-03-22T15:00:00Z'), [unidad(null)], ahora)).toEqual(ahora);
+  });
+});
+
+describe('días sin unidad', () => {
+  const guardada = (numero: number, inicio: string, fin: string) => ({
+    id: `u${numero}`,
+    anio: 2020,
+    numero,
+    inicio: new Date(inicio),
+    fin: new Date(fin),
+    cerradaEn: null,
+  });
+
+  it('cuentan en la unidad siguiente', () => {
+    const [q1, q2] = rangosDe([guardada(2, '2020-04-06', '2020-06-19'), guardada(1, '2020-01-10', '2020-03-20')]);
+    const vacaciones = new Date('2020-03-25T15:00:00Z');
+    expect(vacaciones >= q2!.desde && vacaciones <= q2!.hasta).toBe(true);
+    expect(vacaciones <= q1!.hasta).toBe(false);
+    // Antes de la primera unidad también cuenta en ella.
+    expect(new Date('2019-12-01T12:00:00Z') >= q1!.desde).toBe(true);
+    // El calendario no cambia.
+    expect(q2!.inicio.toISOString()).toBe('2020-04-06T06:00:00.000Z');
   });
 });

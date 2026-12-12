@@ -96,7 +96,9 @@ onMounted(async () => {
     <p v-else-if="resumen && !resumen.clases.length" class="estado">Todavía no tienes clases asignadas.</p>
 
     <template v-else-if="resumen">
-      <Alerta v-if="sinEmpezar" tipo="info">Esta unidad todavía no empieza.</Alerta>
+      <Alerta v-if="sinEmpezar" tipo="info">
+        Esta unidad todavía no empieza. Si es la siguiente, ya incluye lo emitido desde que terminó la anterior.
+      </Alerta>
       <div class="resumen">
         <div class="stat">
           <span class="stat-etiqueta">Dinero en cuentas</span>

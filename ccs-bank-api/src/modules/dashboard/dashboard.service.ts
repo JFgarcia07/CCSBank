@@ -27,7 +27,10 @@ export class DashboardService {
     const enUnidad = rango ? { gte: rango.desde, lte: rango.hasta } : undefined;
 
     const ahora = new Date();
-    const desde = rango?.desde ?? new Date(ahora.getTime() - (SEMANAS_SIN_UNIDAD - 1) * 7 * 24 * 3600 * 1000);
+    const sinComenzar = !!rango && rango.desde > ahora; // ni siquiera ha empezado a recibir movimientos
+    const base = rango
+      ? new Date(Math.min(rango.inicio.getTime(), ahora.getTime()))
+      : new Date(ahora.getTime() - (SEMANAS_SIN_UNIDAD - 1) * 7 * 24 * 3600 * 1000);
     const hasta = rango && rango.hasta < ahora ? rango.hasta : ahora;
 
     const [alumnos, movimientos, pendientes, alCierre, reportes, porPagar, entregas, tarjetas] = await Promise.all([
@@ -36,7 +39,7 @@ export class DashboardService {
         select: { id: true, nombre: true, apellidos: true, gradoId: true, cuenta: { select: { id: true, saldo: true } } },
       }),
       this.prisma.transaccion.findMany({
-        where: { fecha: enUnidad ?? { gte: desde }, cuenta: { usuario: deAlumnos } },
+        where: { fecha: enUnidad ?? { gte: base }, cuenta: { usuario: deAlumnos } },
         select: { cuentaId: true, tipo: true, monto: true, fecha: true },
       }),
       this.prisma.cobroPendiente.aggregate({
@@ -71,7 +74,7 @@ export class DashboardService {
     const revisar = new Map(reportes.map((r) => [r.alumnoId, r._count]));
     const filas = alumnos.map((a) => {
       const saldo =
-        rango?.estado === 'futura'
+        sinComenzar
           ? null
           : saldosPasados
             ? a.cuenta && saldosPasados.get(a.cuenta.id)
@@ -79,6 +82,8 @@ export class DashboardService {
       return { ...a, saldo: saldo ?? new Prisma.Decimal(0) };
     });
 
+    // La gráfica arranca antes si hay movimientos de los días previos a la unidad.
+    const desde = movimientos.reduce((d, m) => (m.fecha < d ? m.fecha : d), base);
     const { totales, semanas } = resumirMovimientos(movimientos, desde, hasta > desde ? hasta : desde);
     const porCuenta = new Map(alumnos.flatMap((a) => (a.cuenta ? [[a.cuenta.id, a.gradoId] as const] : [])));
     const totalDe = (gradoId: string, tipo: 'BONUS' | 'FINE') =>
@@ -106,7 +111,7 @@ export class DashboardService {
         porCobrar: dinero(pendientes._sum.monto),
         pagosPorCobrar: pendientes._count,
       },
-      semanas: (rango?.estado === 'futura' ? [] : semanas).map((s) => ({
+      semanas: (sinComenzar ? [] : semanas).map((s) => ({
         semana: s.semana,
         ingresos: dinero(s.ingresos),
         gastos: dinero(s.gastos),
