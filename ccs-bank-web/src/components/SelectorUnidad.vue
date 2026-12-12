@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import logo from '@/assets/logo-ccs-color-600.webp'
 import { semanaCorta } from '@/lib/semana'
 import type { Unidad } from '@/types/unidades'
 
@@ -21,6 +20,31 @@ const nombreCorto = (u: Unidad) => u.nombre.replace(` ${u.anio}`, '')
 const fechas = (u: Unidad) => `${semanaCorta(u.inicio)} – ${semanaCorta(u.fin)}`
 const etiqueta = (u: Unidad) =>
   u.cerrada ? 'Cerrada' : u.estado === 'actual' ? 'En curso' : u.estado === 'futura' ? 'Próxima' : 'Terminada'
+
+const DIA = 24 * 60 * 60 * 1000
+/** Hoy en Guatemala (UTC-6), igual que el servidor. */
+const hoy = Date.parse(new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString().slice(0, 10))
+
+const enCurso = (u: Unidad) => u.estado === 'actual' && !u.cerrada
+
+/** Cuánto va de la unidad, de 0 a 100. */
+function avance(u: Unidad) {
+  if (u.estado === 'pasada') return 100
+  if (u.estado === 'futura') return 0
+  const inicio = Date.parse(u.inicio)
+  return Math.round(((hoy - inicio + DIA) / (Date.parse(u.fin) - inicio + DIA)) * 100)
+}
+
+function detalle(u: Unidad) {
+  if (u.cerrada) return 'Solo consulta'
+  if (u.estado === 'pasada') return props.puedeAdministrar ? 'Por cerrar' : 'Ya finalizó'
+  if (u.estado === 'futura') {
+    const faltan = Math.round((Date.parse(u.inicio) - hoy) / DIA)
+    return faltan === 1 ? 'Empieza mañana' : `Empieza en ${faltan} días`
+  }
+  const quedan = Math.round((Date.parse(u.fin) - hoy) / DIA)
+  return quedan === 0 ? 'Termina hoy' : quedan === 1 ? 'Queda 1 día' : `Quedan ${quedan} días`
+}
 </script>
 
 <template>
@@ -39,26 +63,31 @@ const etiqueta = (u: Unidad) =>
 
     <div v-for="g in elegida ? [] : anios" :key="g.anio" class="anio">
       <h2 class="anio-titulo">{{ g.anio }}</h2>
-      <!-- Cada botón lleva una cuarta parte del logo: los cuatro juntos lo completan. -->
-      <div class="marco">
-        <div class="botones" :style="{ '--logo': `url(${logo})` }">
-          <button
-            v-for="u in g.lista"
-            :key="u.id"
-            type="button"
-            class="unidad"
-            :class="[`u${u.numero - 1}`, { actual: u.estado === 'actual' && !u.cerrada }]"
-            :style="{ '--i': u.numero - 1, gridColumn: u.numero }"
-            @click="seleccion = u.id"
-          >
-            <span class="trozo" aria-hidden="true"><span class="pieza"></span></span>
-            <span class="texto">
-              <strong>{{ nombreCorto(u) }}</strong>
-              <span>{{ fechas(u) }}</span>
-              <span class="marca">{{ etiqueta(u) }}</span>
+      <div class="tarjetas">
+        <button
+          v-for="u in g.lista"
+          :key="u.id"
+          type="button"
+          class="unidad"
+          :class="{ actual: enCurso(u) }"
+          @click="seleccion = u.id"
+        >
+          <span class="fila">
+            <span class="numero" aria-hidden="true">{{ u.numero }}</span>
+            <span class="estado-unidad">{{ etiqueta(u) }}</span>
+          </span>
+          <span class="cuerpo">
+            <strong>{{ nombreCorto(u) }}</strong>
+            <span class="fechas">{{ fechas(u) }}</span>
+          </span>
+          <span class="pie">
+            <span class="barra" aria-hidden="true"><span :style="{ width: `${avance(u)}%` }"></span></span>
+            <span class="fila">
+              <span>{{ detalle(u) }}</span>
+              <span class="entrar">Entrar →</span>
             </span>
-          </button>
-        </div>
+          </span>
+        </button>
       </div>
     </div>
 
@@ -78,7 +107,7 @@ const etiqueta = (u: Unidad) =>
 .portada {
   position: relative;
   flex: 1;
-  padding: 16px 20px 20px;
+  padding: 20px 28px 28px;
 }
 
 .barra-unidad {
@@ -115,116 +144,172 @@ const etiqueta = (u: Unidad) =>
   color: var(--color-azul-2);
 }
 
-/* Ocupa todo el alto libre; los botones se miden contra este marco. */
-.marco {
-  flex: 1;
-  position: relative;
-  min-height: 420px;
-  container-type: inline-size;
-}
-
-.botones {
-  --hueco: 8px;
-  --texto: 170px;
-  /* Cuarta parte del logo (cuadrado), lo más grande que quepa a lo ancho y a lo alto. */
-  /* El alto libre es la pantalla menos la barra, los márgenes, el año y el texto. */
-  --pieza: min((100cqw - 3 * var(--hueco)) / 4, max(56px, (100vh - 196px - var(--texto)) / 4));
-  --pieza: min((100cqw - 3 * var(--hueco)) / 4, max(56px, (100dvh - 196px - var(--texto)) / 4));
-  --lado: calc(4 * var(--pieza));
+.tarjetas {
   display: grid;
+  flex: 1;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-template-rows: 100%;
-  gap: var(--hueco);
-  position: absolute;
-  inset: 0;
+  gap: 18px;
+  max-height: 460px;
 }
 
 .unidad {
   display: flex;
   min-width: 0;
+  min-height: 300px;
   flex-direction: column;
-  align-items: stretch;
-  padding: 0;
-  overflow: hidden;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 22px;
   font: inherit;
+  color: var(--color-texto-suave);
+  text-align: left;
   cursor: pointer;
-  background: var(--color-azul-2);
-  border: 0;
-  border-radius: var(--radio-md);
-  transition: box-shadow 0.15s ease;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-top: 5px solid var(--color-acento);
+  border-radius: 16px;
+  box-shadow: var(--sombra-sm);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .unidad:hover,
 .unidad:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 4px var(--color-acento);
+  box-shadow: var(--sombra-md);
+  transform: translateY(-4px);
 }
 
-.trozo {
+.unidad:focus-visible {
+  outline: 3px solid var(--color-acento);
+  outline-offset: 2px;
+}
+
+.fila {
   display: flex;
-  flex: 1;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
-.pieza {
-  flex: none;
-  width: var(--pieza);
-  height: var(--lado);
-  background-image: var(--logo);
-  background-repeat: no-repeat;
-  background-size: var(--lado) var(--lado);
-  background-position: calc(var(--i) * -1 * var(--pieza)) 0;
-}
-
-.texto {
-  display: flex;
-  height: var(--texto);
-  flex: none;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  align-self: stretch;
-  gap: 6px;
-  padding: 10px 0;
-  font-size: 0.9rem;
-  color: #d5d9e4;
-  white-space: nowrap;
-  border-top: 1px solid rgba(201, 168, 119, 0.45);
-  writing-mode: vertical-rl;
-}
-
-.texto strong {
+.numero {
   font-family: var(--fuente-titulo);
-  font-size: 1.3rem;
-  color: #fff;
+  font-size: clamp(3.5rem, 6vw, 5.5rem);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-acento);
 }
 
-.marca {
-  font-size: 0.8rem;
+.estado-unidad {
+  align-self: flex-start;
+  padding: 4px 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--color-fondo);
+  border: 1px solid var(--color-borde);
+  border-radius: 999px;
 }
 
-.unidad.actual {
-  box-shadow: 0 0 0 4px var(--color-acento);
+.cuerpo,
+.pie {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.unidad.actual .texto {
+.cuerpo strong {
+  font-family: var(--fuente-titulo);
+  font-size: clamp(1.15rem, 1.8vw, 1.6rem);
+  line-height: 1.2;
   color: var(--color-azul-2);
+}
+
+.fechas {
+  font-size: 0.95rem;
+}
+
+.pie {
+  gap: 12px;
+  font-size: 0.85rem;
+}
+
+.barra {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  background: var(--color-borde);
+  border-radius: 999px;
+}
+
+.barra span {
+  display: block;
+  height: 100%;
   background: var(--color-acento);
 }
 
-.unidad.actual .texto strong {
+.entrar {
+  font-weight: 600;
   color: var(--color-azul-2);
 }
 
-.unidad.actual .marca {
-  font-weight: 700;
+/* La unidad en curso destaca en azul. */
+.unidad.actual {
+  color: #d5d9e4;
+  background: linear-gradient(160deg, var(--color-azul-1), var(--color-azul-2) 70%);
+  border-color: var(--color-azul-2);
+  border-top-color: var(--color-acento);
+  box-shadow: var(--sombra-md);
+}
+
+.actual .cuerpo strong,
+.actual .entrar {
+  color: #fff;
+}
+
+.actual .estado-unidad {
+  color: var(--color-azul-2);
+  background: var(--color-acento);
+  border-color: var(--color-acento);
+}
+
+.actual .barra {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+@media (max-width: 1100px) {
+  .tarjetas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: none;
+  }
+
+  .unidad {
+    min-height: 230px;
+  }
+}
+
+@media (max-width: 560px) {
+  .tarjetas {
+    grid-template-columns: 1fr;
+  }
+
+  .unidad {
+    min-height: 0;
+    gap: 12px;
+    padding: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unidad {
+    transition: none;
+  }
 }
 
 .extras {
   position: absolute;
-  top: 16px;
-  right: 20px;
+  top: 20px;
+  right: 28px;
 }
 
 .aviso {
