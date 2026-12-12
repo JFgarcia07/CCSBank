@@ -79,7 +79,6 @@ const etiqueta = (u: Unidad) =>
   position: relative;
   flex: 1;
   padding: 16px 20px 20px;
-  background: var(--color-azul-2);
 }
 
 .barra-unidad {
@@ -113,7 +112,7 @@ const etiqueta = (u: Unidad) =>
   line-height: 38px;
   font-family: var(--fuente-titulo);
   font-size: 1.1rem;
-  color: var(--color-acento);
+  color: var(--color-azul-2);
 }
 
 /* Ocupa todo el alto libre; los botones se miden contra este marco. */
@@ -131,10 +130,9 @@ const etiqueta = (u: Unidad) =>
   /* El alto libre es la pantalla menos la barra, los márgenes, el año y el texto. */
   --pieza: min((100cqw - 3 * var(--hueco)) / 4, max(56px, (100vh - 196px - var(--texto)) / 4));
   --pieza: min((100cqw - 3 * var(--hueco)) / 4, max(56px, (100dvh - 196px - var(--texto)) / 4));
-  --lado: calc(4 * var(--pieza) + 3 * var(--hueco));
+  --lado: calc(4 * var(--pieza));
   display: grid;
-  /* Las dos del centro miden lo que su pieza y las de los lados llenan el resto: el logo queda unido. */
-  grid-template-columns: minmax(0, 1fr) var(--pieza) var(--pieza) minmax(0, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-rows: 100%;
   gap: var(--hueco);
   position: absolute;
@@ -150,7 +148,7 @@ const etiqueta = (u: Unidad) =>
   overflow: hidden;
   font: inherit;
   cursor: pointer;
-  background: #fff;
+  background: var(--color-azul-2);
   border: 0;
   border-radius: var(--radio-md);
   transition: box-shadow 0.15s ease;
@@ -176,16 +174,7 @@ const etiqueta = (u: Unidad) =>
   background-image: var(--logo);
   background-repeat: no-repeat;
   background-size: var(--lado) var(--lado);
-  background-position: calc(var(--i) * -1 * (var(--pieza) + var(--hueco))) 0;
-}
-
-/* La primera y la última pegan su pieza al centro. */
-.unidad.u0 .pieza {
-  margin-left: auto;
-}
-
-.unidad.u3 .pieza {
-  margin-right: auto;
+  background-position: calc(var(--i) * -1 * var(--pieza)) 0;
 }
 
 .texto {
@@ -199,16 +188,16 @@ const etiqueta = (u: Unidad) =>
   gap: 6px;
   padding: 10px 0;
   font-size: 0.9rem;
-  color: var(--color-texto-suave);
+  color: #d5d9e4;
   white-space: nowrap;
-  background: var(--color-crema);
+  border-top: 1px solid rgba(201, 168, 119, 0.45);
   writing-mode: vertical-rl;
 }
 
 .texto strong {
   font-family: var(--fuente-titulo);
   font-size: 1.3rem;
-  color: var(--color-azul-2);
+  color: #fff;
 }
 
 .marca {
@@ -222,6 +211,10 @@ const etiqueta = (u: Unidad) =>
 .unidad.actual .texto {
   color: var(--color-azul-2);
   background: var(--color-acento);
+}
+
+.unidad.actual .texto strong {
+  color: var(--color-azul-2);
 }
 
 .unidad.actual .marca {
