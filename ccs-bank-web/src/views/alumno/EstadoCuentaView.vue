@@ -114,8 +114,9 @@ function irPagina(delta: number) {
 </script>
 
 <template>
-  <div class="pagina">
-    <header class="cabecera">
+  <div class="pagina" :class="{ completa: enPortada }">
+    <!-- En la portada los botones ocupan toda la pantalla; el título ya está en la barra superior. -->
+    <header v-if="!enPortada" class="cabecera">
       <div>
         <h1 class="titulo">Estado de cuenta</h1>
         <p class="sub">Todo lo que ha entrado y salido de tu cuenta, con tu saldo después de cada movimiento.</p>

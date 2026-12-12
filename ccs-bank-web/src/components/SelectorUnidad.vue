@@ -24,7 +24,7 @@ const etiqueta = (u: Unidad) =>
 </script>
 
 <template>
-  <section class="unidades" aria-label="Unidades">
+  <section class="unidades" :class="{ portada: unidades.length && !elegida }" aria-label="Unidades">
     <p v-if="error" class="aviso" role="alert">{{ error }}</p>
     <p v-else-if="!unidades.length" class="aviso">
       Aún no hay unidades configuradas, así que se muestra todo junto.
@@ -47,11 +47,11 @@ const etiqueta = (u: Unidad) =>
             :key="u.id"
             type="button"
             class="unidad"
-            :class="{ actual: u.estado === 'actual' && !u.cerrada }"
+            :class="[`u${u.numero - 1}`, { actual: u.estado === 'actual' && !u.cerrada }]"
             :style="{ '--i': u.numero - 1, gridColumn: u.numero }"
             @click="seleccion = u.id"
           >
-            <span class="trozo" aria-hidden="true"></span>
+            <span class="trozo" aria-hidden="true"><span class="pieza"></span></span>
             <span class="texto">
               <strong>{{ nombreCorto(u) }}</strong>
               <span>{{ fechas(u) }}</span>
@@ -75,6 +75,13 @@ const etiqueta = (u: Unidad) =>
   gap: 16px;
 }
 
+.portada {
+  position: relative;
+  flex: 1;
+  padding: 16px 20px 20px;
+  background: var(--color-azul-2);
+}
+
 .barra-unidad {
   display: flex;
   flex-wrap: wrap;
@@ -82,20 +89,11 @@ const etiqueta = (u: Unidad) =>
   gap: 8px 14px;
 }
 
-.nombre,
-.anio-titulo {
+.nombre {
   margin: 0;
   font-family: var(--fuente-titulo);
-  color: var(--color-azul-2);
-}
-
-.nombre {
   font-size: 1.2rem;
-}
-
-.anio-titulo {
-  margin-bottom: 8px;
-  font-size: 1rem;
+  color: var(--color-azul-2);
 }
 
 .detalle {
@@ -103,24 +101,49 @@ const etiqueta = (u: Unidad) =>
   color: var(--color-texto-suave);
 }
 
+.anio {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.anio-titulo {
+  margin: 0;
+  line-height: 38px;
+  font-family: var(--fuente-titulo);
+  font-size: 1.1rem;
+  color: var(--color-acento);
+}
+
+/* Ocupa todo el alto libre; los botones se miden contra este marco. */
 .marco {
+  flex: 1;
+  position: relative;
+  min-height: 420px;
   container-type: inline-size;
 }
 
 .botones {
   --hueco: 8px;
-  --ancho: min(98px, 11vh, (100cqw - 3 * var(--hueco) - 4px) / 4);
-  /* El logo es cuadrado: mide de alto lo mismo que los cuatro botones juntos de ancho. */
-  --lado: calc(4 * var(--ancho) + 3 * var(--hueco));
+  --texto: 170px;
+  /* Cuarta parte del logo (cuadrado), lo más grande que quepa a lo ancho y a lo alto. */
+  /* El alto libre es la pantalla menos la barra, los márgenes, el año y el texto. */
+  --pieza: min((100cqw - 3 * var(--hueco)) / 4, max(56px, (100vh - 196px - var(--texto)) / 4));
+  --pieza: min((100cqw - 3 * var(--hueco)) / 4, max(56px, (100dvh - 196px - var(--texto)) / 4));
+  --lado: calc(4 * var(--pieza) + 3 * var(--hueco));
   display: grid;
-  grid-template-columns: repeat(4, var(--ancho));
-  justify-content: center;
+  /* Las dos del centro miden lo que su pieza y las de los lados llenan el resto: el logo queda unido. */
+  grid-template-columns: minmax(0, 1fr) var(--pieza) var(--pieza) minmax(0, 1fr);
+  grid-template-rows: 100%;
   gap: var(--hueco);
-  padding: 6px 2px 2px;
+  position: absolute;
+  inset: 0;
 }
 
 .unidad {
   display: flex;
+  min-width: 0;
   flex-direction: column;
   align-items: stretch;
   padding: 0;
@@ -130,71 +153,85 @@ const etiqueta = (u: Unidad) =>
   background: #fff;
   border: 0;
   border-radius: var(--radio-md);
-  box-shadow: 0 0 0 1px var(--color-borde);
-  transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease;
+  transition: box-shadow 0.15s ease;
 }
 
 .unidad:hover,
 .unidad:focus-visible {
   outline: none;
-  box-shadow:
-    0 0 0 2px var(--color-azul-2),
-    0 8px 18px rgba(27, 38, 68, 0.18);
-  transform: translateY(-4px);
+  box-shadow: 0 0 0 4px var(--color-acento);
 }
 
 .trozo {
-  display: block;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+}
+
+.pieza {
+  flex: none;
+  width: var(--pieza);
   height: var(--lado);
   background-image: var(--logo);
   background-repeat: no-repeat;
   background-size: var(--lado) var(--lado);
-  background-position: calc(var(--i) * -1 * (var(--ancho) + var(--hueco))) 0;
+  background-position: calc(var(--i) * -1 * (var(--pieza) + var(--hueco))) 0;
+}
+
+/* La primera y la última pegan su pieza al centro. */
+.unidad.u0 .pieza {
+  margin-left: auto;
+}
+
+.unidad.u3 .pieza {
+  margin-right: auto;
 }
 
 .texto {
   display: flex;
-  height: 170px;
+  height: var(--texto);
+  flex: none;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   align-self: stretch;
   gap: 6px;
-  padding: 12px 0;
-  font-size: 0.85rem;
+  padding: 10px 0;
+  font-size: 0.9rem;
   color: var(--color-texto-suave);
   white-space: nowrap;
-  border-top: 1px solid var(--color-borde);
+  background: var(--color-crema);
   writing-mode: vertical-rl;
 }
 
 .texto strong {
   font-family: var(--fuente-titulo);
-  font-size: 1.25rem;
+  font-size: 1.3rem;
   color: var(--color-azul-2);
 }
 
 .marca {
-  font-size: 0.75rem;
+  font-size: 0.8rem;
 }
 
 .unidad.actual {
-  box-shadow: 0 0 0 3px var(--color-azul-2);
-}
-
-.unidad.actual .texto,
-.unidad.actual .texto strong {
-  color: #fff;
+  box-shadow: 0 0 0 4px var(--color-acento);
 }
 
 .unidad.actual .texto {
-  background: var(--color-azul-2);
+  color: var(--color-azul-2);
+  background: var(--color-acento);
 }
 
 .unidad.actual .marca {
   font-weight: 700;
+}
+
+.extras {
+  position: absolute;
+  top: 16px;
+  right: 20px;
 }
 
 .aviso {

@@ -9,6 +9,21 @@
   margin: 0 auto;
 }
 
+/* Portada de unidades: de borde a borde, anulando el margen de .contenido (AppLayout). */
+.pagina.completa {
+  min-height: calc(100vh - 68px);
+  min-height: calc(100dvh - 68px);
+  max-width: none;
+  margin: -28px;
+  gap: 0;
+}
+
+@media (max-width: 900px) {
+  .pagina.completa {
+    margin: -18px -16px -28px;
+  }
+}
+
 .cabecera {
   display: flex;
   flex-wrap: wrap;

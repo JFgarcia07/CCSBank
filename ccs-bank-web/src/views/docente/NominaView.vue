@@ -342,8 +342,9 @@ async function borrar() {
 </script>
 
 <template>
-  <div class="pagina">
-    <header class="cabecera">
+  <div class="pagina" :class="{ completa: enPortada }">
+    <!-- En la portada los botones ocupan toda la pantalla; el título ya está en la barra superior. -->
+    <header v-if="!enPortada" class="cabecera">
       <div>
         <h1 class="titulo">Nómina</h1>
         <p class="sub">Emite bonus y fines a los alumnos de tu clase.</p>
