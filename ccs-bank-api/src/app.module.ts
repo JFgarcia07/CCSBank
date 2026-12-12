@@ -9,6 +9,7 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { GradosModule } from './modules/grados/grados.module.js';
 import { AulaModule } from './modules/aula/aula.module.js';
 import { NominaModule } from './modules/nomina/nomina.module.js';
+import { DashboardModule } from './modules/dashboard/dashboard.module.js';
 import { CuentaModule } from './modules/cuenta/cuenta.module.js';
 import { PerfilModule } from './modules/perfil/perfil.module.js';
 import { ReportesModule } from './modules/reportes/reportes.module.js';
@@ -52,6 +53,7 @@ const VARIABLES_REQUERIDAS = ['DATABASE_URL', 'JWT_SECRET'];
     PerfilModule,
     TiendaModule,
     UnidadesModule,
+    DashboardModule,
   ],
   controllers: [HealthController],
   providers: [

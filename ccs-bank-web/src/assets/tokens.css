@@ -13,6 +13,8 @@
   /* Aplicación (interfaz clara) */
   --color-fondo: #f6f3ec;
   --color-superficie: #ffffff;
+  --color-serie-1: #3b56a8; /* gráficas: validados para daltonismo */
+  --color-serie-2: #b9861f;
   --color-superficie-suave: #faf7f0;
   --color-acento-texto: #86662f; /* dorado legible sobre fondo claro */
   --color-inverso-suave: #c5ccdd; /* texto secundario sobre azul marino */

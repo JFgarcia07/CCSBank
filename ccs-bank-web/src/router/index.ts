@@ -64,6 +64,12 @@ const router = createRouter({
           meta: { titulo: 'Tienda', roles: ['ALUMNO'] },
         },
         {
+          path: 'dashboard',
+          name: 'dashboard',
+          component: () => import('@/views/docente/DashboardView.vue'),
+          meta: { titulo: 'Dashboard', roles: ['MAESTRO', 'ADMIN'] },
+        },
+        {
           path: 'grado',
           name: 'grado',
           component: () => import('@/views/docente/GradoView.vue'),

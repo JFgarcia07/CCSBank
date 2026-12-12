@@ -50,7 +50,7 @@ const ALUMNO: ItemNav[] = [
 
 const STAFF: ItemNav[] = [
   INICIO,
-  { id: 'dashboard', etiqueta: 'Dashboard', icono: ICONOS.dashboard },
+  { id: 'dashboard', etiqueta: 'Dashboard', icono: ICONOS.dashboard, ruta: 'dashboard' },
   { id: 'grado', etiqueta: 'Grado', icono: ICONOS.grado, ruta: 'grado' },
   { id: 'nomina', etiqueta: 'Nómina', icono: ICONOS.nomina, ruta: 'nomina' },
   { id: 'perfil', etiqueta: 'Perfil', icono: ICONOS.perfil, ruta: 'perfil' },
