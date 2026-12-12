@@ -4,14 +4,25 @@ import Alerta from '@/components/Alerta.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { abrirReporte } from '@/lib/abrirReporte'
 import { mensajeDeError } from '@/lib/errores'
-import { moverSemana, semanaCorta } from '@/lib/semana'
+import { lunesDeFecha, moverSemana, semanaCorta } from '@/lib/semana'
 import { reportesService } from '@/services/reportes.service'
 import type { FilaReporte, ReportesSemana } from '@/types/reportes'
 
-const props = defineProps<{ claseId: string }>()
+/** `desde` y `hasta` son las fechas de la unidad elegida: solo se recorren sus semanas. */
+const props = defineProps<{ claseId: string; desde?: string; hasta?: string }>()
+
+const primeraSemana = props.desde ? lunesDeFecha(props.desde) : ''
+const ultimaSemana = props.hasta ? lunesDeFecha(props.hasta) : ''
+/** Unidad terminada: se empieza en su última semana; si no, en la actual. */
+function semanaInicial() {
+  const hoy = lunesDeFecha(new Date(Date.now() - 6 * 3600 * 1000).toISOString().slice(0, 10))
+  if (ultimaSemana && ultimaSemana < hoy) return ultimaSemana
+  if (primeraSemana && primeraSemana > hoy) return primeraSemana
+  return undefined
+}
 
 const datos = ref<ReportesSemana | null>(null)
-const semana = ref<string | undefined>(undefined) // undefined = la semana actual
+const semana = ref<string | undefined>(semanaInicial()) // undefined = la semana actual
 const cargando = ref(true)
 const errorCarga = ref('')
 const aviso = ref('')
@@ -45,7 +56,7 @@ async function refrescar() {
 watch(
   () => props.claseId,
   () => {
-    semana.value = undefined
+    semana.value = semanaInicial()
     aviso.value = ''
     errorAccion.value = ''
     cargar()
@@ -173,13 +184,13 @@ async function pagar() {
     <div class="panel-cab">
       <h2 id="rep-titulo" class="panel-titulo">Reportes y salarios</h2>
       <div class="semanas" role="group" aria-label="Semana">
-        <button type="button" class="btn secundario chico" :disabled="cargando" @click="irSemana(-1)">
+        <button type="button" class="btn secundario chico" :disabled="cargando || (!!primeraSemana && semanaMostrada <= primeraSemana)" @click="irSemana(-1)">
           ← Anterior
         </button>
         <span class="semana-actual">
           Semana del {{ semanaCorta(semanaMostrada) }}<template v-if="esActual"> (actual)</template>
         </span>
-        <button type="button" class="btn secundario chico" :disabled="cargando || esActual" @click="irSemana(1)">
+        <button type="button" class="btn secundario chico" :disabled="cargando || esActual || (!!ultimaSemana && semanaMostrada >= ultimaSemana)" @click="irSemana(1)">
           Siguiente →
         </button>
       </div>

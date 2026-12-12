@@ -9,6 +9,7 @@ import {
   Patch,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../../common/decorators/roles.decorator.js';
@@ -35,8 +36,12 @@ export class AulaController {
 
   @Get('clases/:id')
   @ApiOperation({ summary: 'Resumen (saldo, bonus, fines) y trabajos de la clase en una sola llamada' })
-  detalle(@Param('id', ParseUUIDPipe) id: string, @UsuarioActual() usuario: UsuarioAutenticado) {
-    return this.aula.detalle(id, usuario);
+  detalle(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('unidadId', new ParseUUIDPipe({ optional: true })) unidadId: string | undefined,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ) {
+    return this.aula.detalle(id, usuario, unidadId);
   }
 
   @Get('clases/:id/resumen')

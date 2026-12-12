@@ -13,6 +13,7 @@ import { CuentaModule } from './modules/cuenta/cuenta.module.js';
 import { PerfilModule } from './modules/perfil/perfil.module.js';
 import { ReportesModule } from './modules/reportes/reportes.module.js';
 import { TiendaModule } from './modules/tienda/tienda.module.js';
+import { UnidadesModule } from './modules/unidades/unidades.module.js';
 import { UsuariosModule } from './modules/usuarios/usuarios.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
@@ -50,6 +51,7 @@ const VARIABLES_REQUERIDAS = ['DATABASE_URL', 'JWT_SECRET'];
     ReportesModule,
     PerfilModule,
     TiendaModule,
+    UnidadesModule,
   ],
   controllers: [HealthController],
   providers: [

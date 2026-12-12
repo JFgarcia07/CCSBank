@@ -17,7 +17,7 @@ export interface MovimientoNomina {
   concepto: string
   fecha: string
   /** Bonus: PENDIENTE (aún sin cobrar) o COBRADO. Fine: APLICADO. */
-  estado: 'PENDIENTE' | 'COBRADO' | 'APLICADO'
+  estado: 'PENDIENTE' | 'COBRADO' | 'ANULADO' | 'APLICADO'
   alumno: string
 }
 
@@ -28,7 +28,7 @@ export interface TransaccionClase {
   monto: string
   concepto: string
   fecha: string
-  estado: 'PENDIENTE' | 'COBRADO' | 'APLICADO'
+  estado: 'PENDIENTE' | 'COBRADO' | 'ANULADO' | 'APLICADO'
   alumno: string
 }
 

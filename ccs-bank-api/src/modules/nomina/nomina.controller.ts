@@ -18,8 +18,12 @@ export class NominaController {
 
   @Get('clases/:id')
   @ApiOperation({ summary: 'Alumnos de la clase y últimos bonus y fines emitidos' })
-  detalle(@Param('id', ParseUUIDPipe) id: string, @UsuarioActual() usuario: UsuarioAutenticado) {
-    return this.nomina.detalle(id, usuario);
+  detalle(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('unidadId', new ParseUUIDPipe({ optional: true })) unidadId: string | undefined,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ) {
+    return this.nomina.detalle(id, usuario, unidadId);
   }
 
   @Get('clases/:id/transacciones')
@@ -28,9 +32,10 @@ export class NominaController {
     @Param('id', ParseUUIDPipe) id: string,
     @Query('tipo') tipo: string | undefined,
     @Query('alumnoId', new ParseUUIDPipe({ optional: true })) alumnoId: string | undefined,
+    @Query('unidadId', new ParseUUIDPipe({ optional: true })) unidadId: string | undefined,
     @UsuarioActual() usuario: UsuarioAutenticado,
   ) {
-    return this.nomina.transacciones(id, tipo, alumnoId, usuario);
+    return this.nomina.transacciones(id, tipo, alumnoId, usuario, unidadId);
   }
 
   @Post('clases/:id/movimientos')

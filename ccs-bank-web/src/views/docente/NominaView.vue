@@ -4,16 +4,30 @@ import Alerta from '@/components/Alerta.vue'
 import ConceptoFormDialog from '@/components/ConceptoFormDialog.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import ReportesNomina from '@/components/ReportesNomina.vue'
+import SelectorUnidad from '@/components/SelectorUnidad.vue'
 import TarjetasNomina from '@/components/TarjetasNomina.vue'
 import TiendaNomina from '@/components/TiendaNomina.vue'
+import UnidadesDialog from '@/components/UnidadesDialog.vue'
 import { mensajeDeError } from '@/lib/errores'
+import { useUnidades } from '@/lib/unidades'
 import { aulaService } from '@/services/aula.service'
 import { nominaService } from '@/services/nomina.service'
+import { useAuthStore } from '@/stores/auth'
+import type { Unidad } from '@/types/unidades'
 import type { ClaseAula } from '@/types/aula'
 import type { ConceptoNomina, DetalleNomina, MovimientoNomina, TipoMovimiento } from '@/types/nomina'
 
 const clases = ref<ClaseAula[]>([])
 const claseId = ref('')
+const auth = useAuthStore()
+const { unidades, unidadId, unidad, errorUnidades, cargarUnidades, usarLista } = useUnidades()
+const unidadesAbierto = ref(false)
+const unidadEnCurso = computed(() => unidades.value.find((u) => u.estado === 'actual') ?? null)
+
+function alCambiarUnidades(lista: Unidad[]) {
+  usarLista(lista)
+  cargarClase()
+}
 const detalle = ref<DetalleNomina | null>(null)
 const pestana = ref<'emitir' | 'reportes' | 'conceptos' | 'tienda' | 'tarjetas'>('emitir')
 
@@ -49,8 +63,10 @@ async function cargarClases() {
 
 async function recargar() {
   const id = claseId.value
-  const d = await nominaService.detalle(id)
-  if (id === claseId.value) detalle.value = d // ignora respuestas de una clase anterior
+  const periodo = unidadId.value
+  const d = await nominaService.detalle(id, periodo || undefined)
+  // Ignora respuestas de una clase o unidad anterior.
+  if (id === claseId.value && periodo === unidadId.value) detalle.value = d
 }
 
 async function cargarClase() {
@@ -69,7 +85,10 @@ async function cargarClase() {
   }
 }
 
-onMounted(cargarClases)
+onMounted(async () => {
+  await cargarUnidades()
+  await cargarClases()
+})
 
 // ───── Emitir ─────
 const tipo = ref<TipoMovimiento>('BONUS')
@@ -204,7 +223,7 @@ const quitando = ref(false)
 const errorQuitar = ref('')
 
 /** Todo se puede quitar; si el bonus ya se cobró, se descuenta del saldo. */
-const sePuedeQuitar = (_m: MovimientoNomina) => true
+const sePuedeQuitar = (m: MovimientoNomina) => m.estado !== 'ANULADO' && !unidad.value?.cerrada
 
 function pedirQuitar(m: MovimientoNomina) {
   porQuitar.value = m
@@ -333,6 +352,16 @@ async function borrar() {
       <p v-else-if="clases[0]" class="clase-unica">{{ clases[0].nombre }}</p>
     </header>
 
+    <SelectorUnidad
+      v-model="unidadId"
+      :unidades="unidades"
+      :error="errorUnidades"
+      :puede-administrar="auth.usuario?.rol === 'ADMIN'"
+      @cambio="cargarClase"
+      @administrar="unidadesAbierto = true"
+    />
+    <UnidadesDialog v-model="unidadesAbierto" :unidades="unidades" @cambio="alCambiarUnidades" />
+
     <p v-if="cargandoClases" class="estado" role="status">Cargando…</p>
 
     <div v-else-if="errorCarga && !detalle" class="estado error" role="alert">
@@ -403,6 +432,12 @@ async function borrar() {
           Tarjetas
         </button>
       </div>
+
+      <Alerta v-if="pestana === 'emitir' && unidad && unidad.estado !== 'actual'" tipo="aviso">
+        Estás viendo {{ unidad.nombre }}. Lo que emitas ahora se registra con la fecha de hoy
+        {{ unidadEnCurso ? `y cuenta en ${unidadEnCurso.nombre}` : 'y no cae en ninguna unidad' }}; el historial de abajo
+        muestra solo {{ unidad.nombre }}.
+      </Alerta>
 
       <p v-if="cargando" class="estado" role="status">Cargando clase…</p>
 
@@ -553,7 +588,15 @@ async function borrar() {
                     {{ m.tipo === 'BONUS' ? '+' : '−' }}{{ dinero(m.monto) }}
                   </span>
                   <span class="chip" :class="m.estado === 'PENDIENTE' ? 'pendiente' : m.tipo === 'FINE' ? 'fine' : ''">
-                    {{ m.tipo === 'FINE' ? 'Fine aplicado' : m.estado === 'PENDIENTE' ? 'Bonus por cobrar' : 'Bonus cobrado' }}
+                    {{
+                      m.tipo === 'FINE'
+                        ? 'Fine aplicado'
+                        : m.estado === 'PENDIENTE'
+                          ? 'Bonus por cobrar'
+                          : m.estado === 'ANULADO'
+                            ? 'Bonus no cobrado (anulado)'
+                            : 'Bonus cobrado'
+                    }}
                   </span>
                   <button v-if="sePuedeQuitar(m)" type="button" class="btn peligro chico" @click="pedirQuitar(m)">
                     Quitar<span class="solo-lector"> {{ m.concepto }} de {{ m.alumno }}</span>
@@ -566,7 +609,13 @@ async function borrar() {
       </template>
 
       <!-- ───── Pestaña: reportes y salarios ───── -->
-      <ReportesNomina v-else-if="pestana === 'reportes'" :clase-id="claseId" />
+      <ReportesNomina
+        v-else-if="pestana === 'reportes'"
+        :key="unidadId"
+        :clase-id="claseId"
+        :desde="unidad?.inicio"
+        :hasta="unidad?.fin"
+      />
 
       <!-- ───── Pestaña: tienda ───── -->
       <TiendaNomina v-else-if="pestana === 'tienda'" :clase-id="claseId" />

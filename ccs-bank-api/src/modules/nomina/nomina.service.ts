@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client.js';
 import type { UsuarioAutenticado } from '../../common/tipos/usuario-autenticado.js';
+import { buscarRango, exigirUnidadAbierta } from '../../common/unidades.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { ActualizarConceptoDto } from './dto/actualizar-concepto.dto.js';
 import { CrearConceptoDto } from './dto/crear-concepto.dto.js';
@@ -37,7 +38,9 @@ export class NominaService {
   }
 
   /** Alumnos de la clase (con saldo y bonus por cobrar) y los últimos bonus y fines emitidos. */
-  async detalle(gradoId: string, usuario: UsuarioAutenticado) {
+  async detalle(gradoId: string, usuario: UsuarioAutenticado, unidadId?: string) {
+    const rango = await buscarRango(this.prisma, unidadId);
+    const enUnidad = rango ? { gte: rango.desde, lte: rango.hasta } : undefined;
     const [, alumnos, pendientes, cobros, fines, conceptos] = await Promise.all([
       this.verificarAcceso(usuario, gradoId), // si no hay acceso, lanza y no se devuelve nada
       this.prisma.usuario.findMany({
@@ -51,7 +54,7 @@ export class NominaService {
         _sum: { monto: true },
       }),
       this.prisma.cobroPendiente.findMany({
-        where: { tipo: 'BONUS', cuenta: { usuario: { gradoId, rol: 'ALUMNO' } } },
+        where: { tipo: 'BONUS', creadoEn: enUnidad, cuenta: { usuario: { gradoId, rol: 'ALUMNO' } } },
         select: {
           id: true,
           monto: true,
@@ -64,7 +67,7 @@ export class NominaService {
         take: MOVIMIENTOS_RECIENTES,
       }),
       this.prisma.transaccion.findMany({
-        where: { tipo: 'FINE', cuenta: { usuario: { gradoId, rol: 'ALUMNO' } } },
+        where: { tipo: 'FINE', fecha: enUnidad, cuenta: { usuario: { gradoId, rol: 'ALUMNO' } } },
         select: {
           id: true,
           monto: true,
@@ -91,7 +94,7 @@ export class NominaService {
         monto: dinero(c.monto),
         concepto: c.concepto,
         fecha: c.creadoEn,
-        estado: c.estado === 'COBRADO' ? ('COBRADO' as const) : ('PENDIENTE' as const),
+        estado: c.estado,
         alumno: nombre(c.cuenta.usuario),
       })),
       ...fines.map((f) => ({
@@ -193,6 +196,8 @@ export class NominaService {
       const palabra = esSalario ? 'salario' : 'bonus';
       if (!gradoId) throw new NotFoundException('El movimiento no existe.');
       await this.verificarAcceso(usuario, gradoId);
+      await exigirUnidadAbierta(this.prisma, cobro.creadoEn);
+      if (cobro.cobradoEn) await exigirUnidadAbierta(this.prisma, cobro.cobradoEn);
       await this.prisma.$transaction(async (tx) => {
         // Se borra con el estado que se vio: si el alumno cobra justo ahora, se avisa en vez de pisarlo.
         const r = await tx.cobroPendiente.deleteMany({ where: { id, estado: cobro.estado } });
@@ -238,6 +243,7 @@ export class NominaService {
         tipo: true,
         monto: true,
         concepto: true,
+        fecha: true,
         cuentaId: true,
         cuenta: { select: { usuario: { select: { id: true, gradoId: true } } } },
       },
@@ -245,6 +251,7 @@ export class NominaService {
     const gradoFine = fine?.cuenta.usuario.gradoId;
     if (!fine || fine.tipo !== 'FINE' || !gradoFine) throw new NotFoundException('El movimiento no existe.');
     await this.verificarAcceso(usuario, gradoFine);
+    await exigirUnidadAbierta(this.prisma, fine.fecha);
 
     await this.prisma.$transaction(async (tx) => {
       const r = await tx.transaccion.deleteMany({ where: { id, tipo: 'FINE' } });
@@ -288,8 +295,11 @@ export class NominaService {
     tipoParam: string | undefined,
     alumnoId: string | undefined,
     usuario: UsuarioAutenticado,
+    unidadId?: string,
   ) {
     await this.verificarAcceso(usuario, gradoId);
+    const rango = await buscarRango(this.prisma, unidadId);
+    const enUnidad = rango ? { gte: rango.desde, lte: rango.hasta } : undefined;
     if (tipoParam && !['BONUS', 'FINE', 'SALARIO'].includes(tipoParam)) {
       throw new BadRequestException('El tipo debe ser BONUS, FINE o SALARIO.');
     }
@@ -300,7 +310,7 @@ export class NominaService {
     const [cobros, fines] = await Promise.all([
       cobrosTipos.length
         ? this.prisma.cobroPendiente.findMany({
-            where: { tipo: { in: cobrosTipos }, cuenta: alumno },
+            where: { tipo: { in: cobrosTipos }, creadoEn: enUnidad, cuenta: alumno },
             select: {
               id: true,
               tipo: true,
@@ -316,7 +326,7 @@ export class NominaService {
         : Promise.resolve([]),
       !tipoParam || tipoParam === 'FINE'
         ? this.prisma.transaccion.findMany({
-            where: { tipo: 'FINE', cuenta: alumno },
+            where: { tipo: 'FINE', fecha: enUnidad, cuenta: alumno },
             select: {
               id: true,
               monto: true,

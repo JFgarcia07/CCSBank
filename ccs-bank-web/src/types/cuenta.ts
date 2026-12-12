@@ -21,7 +21,7 @@ export interface ResultadoCobro {
   saldo: string
 }
 
-export type TipoMovimientoCuenta = 'SALARIO' | 'BONUS' | 'FINE' | 'COMPRA' | 'TRANSFERENCIA' | 'PRESTAMO'
+export type TipoMovimientoCuenta = 'SALARIO' | 'BONUS' | 'FINE' | 'COMPRA' | 'TRANSFERENCIA' | 'PRESTAMO' | 'CIERRE'
 
 export interface MovimientoCuenta {
   id: string

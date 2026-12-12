@@ -26,11 +26,13 @@ enum TipoMovimiento {
   COMPRA
   TRANSFERENCIA
   PRESTAMO
+  CIERRE // el saldo sobrante que se pierde al cerrar una unidad
 }
 
 enum EstadoCobro {
   PENDIENTE
   COBRADO
+  ANULADO // no se cobró antes de cerrar la unidad
 }
 
 enum EstadoReporte {
@@ -282,6 +284,20 @@ model Tarjeta {
   estado    EstadoTarjeta @default(SOLICITADA)
   intentosFallidos Int @default(0) // PIN incorrecto seguidos; a los 5 se bloquea
   creadoEn  DateTime      @default(now())
+}
+
+// ───────────── Unidades (quarters) ─────────────
+
+model Unidad {
+  id           String    @id @default(uuid())
+  anio         Int
+  numero       Int // 1 = First Quarter … 4 = Fourth Quarter
+  inicio       DateTime  @db.Date
+  fin          DateTime  @db.Date
+  cerradaEn    DateTime?
+  cerradaPorId String?
+
+  @@unique([anio, numero])
 }
 
 // ───────────── Auditoría ─────────────

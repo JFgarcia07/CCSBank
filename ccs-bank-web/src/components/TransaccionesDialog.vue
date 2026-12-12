@@ -8,7 +8,13 @@ import type { TransaccionClase } from '@/types/nomina'
 
 const abierto = defineModel<boolean>({ required: true })
 
-const props = defineProps<{ gradoId: string; alumno: { id: string; nombre: string } | null }>()
+const props = defineProps<{
+  gradoId: string
+  alumno: { id: string; nombre: string } | null
+  unidadId?: string
+  /** Unidad cerrada: sus movimientos ya no se pueden quitar. */
+  cerrada?: boolean
+}>()
 
 /** Se emite después de quitar algo, para que la pantalla refresque los totales. */
 const emit = defineEmits<{ cambio: [] }>()
@@ -43,7 +49,7 @@ async function cargar() {
   cargando.value = true
   errorCarga.value = ''
   try {
-    const datos = await nominaService.transacciones(props.gradoId, f || undefined, alumnoId)
+    const datos = await nominaService.transacciones(props.gradoId, f || undefined, alumnoId, props.unidadId)
     // Si mientras tanto cambió el filtro o el alumno, esta respuesta ya no aplica.
     if (alumnoId === props.alumno?.id && f === filtro.value) lista.value = datos
   } catch (e) {
@@ -68,6 +74,7 @@ watch(abierto, (v) => {
 function etiquetaEstado(t: TransaccionClase) {
   if (t.estado === 'PENDIENTE') return { texto: 'Por cobrar', clase: 'pendiente' }
   if (t.estado === 'COBRADO') return { texto: 'Cobrado', clase: 'cobrado' }
+  if (t.estado === 'ANULADO') return { texto: 'Anulado', clase: 'aplicado' }
   return { texto: 'Aplicado', clase: 'aplicado' }
 }
 
@@ -177,7 +184,7 @@ async function quitar() {
                 <span class="estado-chip" :class="etiquetaEstado(t).clase">{{ etiquetaEstado(t).texto }}</span>
               </td>
               <td class="acc">
-                <button type="button" class="btn peligro chico" @click="pedirQuitar(t)">
+                <button v-if="!cerrada && t.estado !== 'ANULADO'" type="button" class="btn peligro chico" @click="pedirQuitar(t)">
                   Quitar<span class="solo-lector"> {{ NOMBRE_TIPO[t.tipo].toLowerCase() }} {{ t.concepto }}</span>
                 </button>
               </td>

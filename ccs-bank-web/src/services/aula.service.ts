@@ -8,8 +8,8 @@ export const aulaService = {
   },
 
   /** Resumen y trabajos de la clase en una sola petición. */
-  async detalle(gradoId: string): Promise<DetalleAula> {
-    const { data } = await http.get<DetalleAula>(`/aula/clases/${gradoId}`)
+  async detalle(gradoId: string, unidadId?: string): Promise<DetalleAula> {
+    const { data } = await http.get<DetalleAula>(`/aula/clases/${gradoId}`, { params: { unidadId } })
     return data
   },
 

@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client.js';
 import type { UsuarioAutenticado } from '../../common/tipos/usuario-autenticado.js';
+import { fechaDeCobro, rangoDe } from '../../common/unidades.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 const dinero = (d: Prisma.Decimal | null | undefined) => (d ?? new Prisma.Decimal(0)).toFixed(2);
@@ -8,7 +9,7 @@ const dinero = (d: Prisma.Decimal | null | undefined) => (d ?? new Prisma.Decima
 type Tx = Prisma.TransactionClient;
 
 const POR_PAGINA = 25;
-const TIPOS_ESTADO = ['SALARIO', 'BONUS', 'FINE', 'COMPRA', 'TRANSFERENCIA', 'PRESTAMO'] as const;
+const TIPOS_ESTADO = ['SALARIO', 'BONUS', 'FINE', 'COMPRA', 'TRANSFERENCIA', 'PRESTAMO', 'CIERRE'] as const;
 
 @Injectable()
 export class CuentaService {
@@ -126,7 +127,7 @@ export class CuentaService {
       const cuenta = await this.cuentaDe(usuario.id, tx);
       const candidatos = await tx.cobroPendiente.findMany({
         where: { cuentaId: cuenta.id, estado: 'PENDIENTE', ...(cobroId ? { id: cobroId } : {}) },
-        select: { id: true, tipo: true, monto: true, concepto: true },
+        select: { id: true, tipo: true, monto: true, concepto: true, creadoEn: true },
       });
 
       if (!candidatos.length) {
@@ -139,6 +140,7 @@ export class CuentaService {
       }
 
       const ahora = new Date();
+      const rangos = (await tx.unidad.findMany()).map(rangoDe);
       let total = new Prisma.Decimal(0);
       let cobrados = 0;
 
@@ -156,6 +158,7 @@ export class CuentaService {
             monto: c.monto,
             concepto: c.concepto,
             creadoPorId: usuario.id,
+            fecha: fechaDeCobro(c.creadoEn, rangos, ahora),
           },
         });
         total = total.plus(c.monto);

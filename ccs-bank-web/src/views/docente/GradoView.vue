@@ -3,11 +3,27 @@ import { computed, onMounted, ref } from 'vue'
 import Alerta from '@/components/Alerta.vue'
 import AvatarAlumno from '@/components/AvatarAlumno.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import SelectorUnidad from '@/components/SelectorUnidad.vue'
 import TrabajoFormDialog from '@/components/TrabajoFormDialog.vue'
 import TransaccionesDialog from '@/components/TransaccionesDialog.vue'
+import UnidadesDialog from '@/components/UnidadesDialog.vue'
 import { mensajeDeError } from '@/lib/errores'
+import { useUnidades } from '@/lib/unidades'
 import { aulaService } from '@/services/aula.service'
+import { useAuthStore } from '@/stores/auth'
 import type { ClaseAula, DatosTrabajo, ResumenAula, TrabajoAula } from '@/types/aula'
+import type { Unidad } from '@/types/unidades'
+
+const auth = useAuthStore()
+const { unidades, unidadId, unidad, errorUnidades, cargarUnidades, usarLista } = useUnidades()
+const unidadesAbierto = ref(false)
+/** Una unidad pasada se consulta, no se cambia. */
+const soloLectura = computed(() => unidad.value?.estado === 'pasada')
+
+function alCambiarUnidades(lista: Unidad[]) {
+  usarLista(lista)
+  cargarClase()
+}
 
 const clases = ref<ClaseAula[]>([])
 const claseId = ref('')
@@ -57,7 +73,8 @@ function descargarBalance() {
   const clase = clases.value.find((c) => c.id === claseId.value)?.nombre ?? 'clase'
   const enlace = document.createElement('a')
   enlace.href = url
-  enlace.download = `balance-${clase.replace(/[^\w-]+/g, '-')}-${new Date().toISOString().slice(0, 10)}.csv`
+  const periodo = unidad.value ? `${unidad.value.nombre}-` : ''
+  enlace.download = `balance-${`${clase}-${periodo}`.replace(/[^\w-]+/g, '-')}${new Date().toISOString().slice(0, 10)}.csv`
   enlace.click()
   URL.revokeObjectURL(url)
 }
@@ -82,8 +99,9 @@ async function cargarClases() {
 /** Una sola petición trae el resumen y los trabajos. */
 async function recargarAula() {
   const id = claseId.value
-  const d = await aulaService.detalle(id)
-  if (id !== claseId.value) return // se cambió de clase mientras cargaba
+  const periodo = unidadId.value
+  const d = await aulaService.detalle(id, periodo || undefined)
+  if (id !== claseId.value || periodo !== unidadId.value) return // se cambió de clase o unidad mientras cargaba
   resumen.value = { totales: d.totales, alumnos: d.alumnos }
   trabajos.value = d.trabajos
 }
@@ -103,7 +121,10 @@ async function cargarClase() {
   }
 }
 
-onMounted(cargarClases)
+onMounted(async () => {
+  await cargarUnidades()
+  await cargarClases()
+})
 
 // ───── Crear / editar trabajo ─────
 const formAbierto = ref(false)
@@ -316,6 +337,15 @@ async function confirmarEliminar() {
       </div>
     </header>
 
+    <SelectorUnidad
+      v-model="unidadId"
+      :unidades="unidades"
+      :error="errorUnidades"
+      :puede-administrar="auth.usuario?.rol === 'ADMIN'"
+      @cambio="cargarClase"
+      @administrar="unidadesAbierto = true"
+    />
+
     <p v-if="cargandoClases" class="estado" role="status">Cargando…</p>
 
     <div v-else-if="errorCarga && !resumen" class="estado error" role="alert">
@@ -334,10 +364,13 @@ async function confirmarEliminar() {
       <Alerta v-if="aviso" tipo="ok">{{ aviso }}</Alerta>
       <Alerta v-if="errorAviso" tipo="error">{{ errorAviso }}</Alerta>
       <Alerta v-if="errorCarga" tipo="error">{{ errorCarga }}</Alerta>
+      <Alerta v-if="soloLectura" tipo="info">
+        Estás viendo {{ unidad?.nombre }}, que ya terminó. Los montos y trabajos son los de esa unidad.
+      </Alerta>
 
       <section class="resumen" aria-label="Balance de la clase">
         <div class="stat">
-          <span class="stat-etiqueta">Total en cuentas</span>
+          <span class="stat-etiqueta">{{ soloLectura ? 'Saldo al terminar' : 'Total en cuentas' }}</span>
           <strong class="stat-valor">{{ dinero(resumen?.totales.saldo ?? 0) }}</strong>
         </div>
         <div class="stat">
@@ -404,7 +437,7 @@ async function confirmarEliminar() {
                 <th scope="col" class="num">Bonus</th>
                 <th scope="col" class="num">Por cobrar</th>
                 <th scope="col" class="num">Fines</th>
-                <th scope="col" class="num">Total</th>
+                <th scope="col" class="num">{{ soloLectura ? 'Saldo al terminar' : 'Total' }}</th>
                 <th scope="col"><span class="solo-lector">Transacciones</span></th>
               </tr>
             </thead>
@@ -439,7 +472,7 @@ async function confirmarEliminar() {
       <template v-else>
         <div class="barra">
           <p class="nota">Cada trabajo lo ocupa un alumno y cada alumno tiene un solo trabajo.</p>
-          <div class="barra-botones">
+          <div v-if="!soloLectura" class="barra-botones">
             <button
               type="button"
               class="btn peligro"
@@ -458,7 +491,7 @@ async function confirmarEliminar() {
 
         <div v-if="!trabajos.length" class="estado">
           <p><strong>Aún no hay trabajos en esta clase.</strong></p>
-          <button type="button" class="btn primario" @click="nuevoTrabajo">Nuevo trabajo</button>
+          <button v-if="!soloLectura" type="button" class="btn primario" @click="nuevoTrabajo">Nuevo trabajo</button>
         </div>
 
         <ul v-else class="lista">
@@ -478,7 +511,7 @@ async function confirmarEliminar() {
               <select
                 :id="`as-${t.id}`"
                 class="entrada"
-                :disabled="!t.activo || asignando === t.id"
+                :disabled="soloLectura || !t.activo || asignando === t.id"
                 :value="t.asignado?.alumnoId ?? ''"
                 @change="asignar(t, ($event.target as HTMLSelectElement).value)"
               >
@@ -489,7 +522,7 @@ async function confirmarEliminar() {
               </select>
             </div>
 
-            <div class="tarjeta-acciones">
+            <div v-if="!soloLectura" class="tarjeta-acciones">
               <button type="button" class="btn info chico" @click="editarTrabajo(t)">
                 Editar<span class="solo-lector"> {{ t.nombre }}</span>
               </button>
@@ -502,7 +535,15 @@ async function confirmarEliminar() {
       </template>
     </template>
 
-    <TransaccionesDialog v-model="transAbierto" :grado-id="claseId" :alumno="alumnoTrans" @cambio="recargarAula" />
+    <TransaccionesDialog
+      v-model="transAbierto"
+      :grado-id="claseId"
+      :alumno="alumnoTrans"
+      :unidad-id="unidadId || undefined"
+      :cerrada="unidad?.cerrada"
+      @cambio="recargarAula"
+    />
+    <UnidadesDialog v-model="unidadesAbierto" :unidades="unidades" @cambio="alCambiarUnidades" />
 
     <TrabajoFormDialog
       v-model="formAbierto"

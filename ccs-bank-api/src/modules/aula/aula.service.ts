@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client.js';
 import type { UsuarioAutenticado } from '../../common/tipos/usuario-autenticado.js';
+import { buscarRango, type RangoUnidad } from '../../common/unidades.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AlmacenamientoService } from '../almacenamiento/almacenamiento.service.js';
 import { ActualizarTrabajoDto } from './dto/actualizar-trabajo.dto.js';
@@ -48,6 +49,15 @@ export class AulaService {
       select: { gradoId: true },
     });
     if (!asignado) throw new ForbiddenException('No tienes acceso a esta clase.');
+  }
+
+  /**
+   * Qué asignación mostrar: la vigente (unidad en curso o sin unidad) o, en una unidad ya pasada,
+   * la última que estuvo activa durante esa unidad. Así cada unidad conserva quién tuvo cada trabajo.
+   */
+  private asignacionDe(rango: RangoUnidad | null): Prisma.AsignacionWhereInput {
+    if (rango?.estado !== 'pasada') return { hasta: null };
+    return { desde: { lte: rango.hasta }, OR: [{ hasta: null }, { hasta: { gte: rango.desde } }] };
   }
 
   private formatearTrabajo(t: TrabajoConAsignado) {
@@ -95,11 +105,12 @@ export class AulaService {
   }
 
   /** Todo lo que necesita la pantalla Grado en una sola llamada (las consultas corren en paralelo). */
-  async detalle(gradoId: string, usuario: UsuarioAutenticado) {
+  async detalle(gradoId: string, usuario: UsuarioAutenticado, unidadId?: string) {
+    const rango = await buscarRango(this.prisma, unidadId);
     const [, resumen, trabajos] = await Promise.all([
       this.verificarAcceso(usuario, gradoId), // si no hay acceso, lanza y no se devuelve nada
-      this.calcularResumen(gradoId),
-      this.listarTrabajos(gradoId),
+      this.calcularResumen(gradoId, rango),
+      this.listarTrabajos(gradoId, rango),
     ]);
     return { ...resumen, trabajos };
   }
@@ -109,7 +120,23 @@ export class AulaService {
     return resumen;
   }
 
-  private async calcularResumen(gradoId: string) {
+  /** Saldo de cada cuenta al terminar una unidad pasada (antes de su movimiento de cierre). */
+  private async saldosAlCierre(gradoId: string, rango: RangoUnidad) {
+    const filas = await this.prisma.transaccion.groupBy({
+      by: ['cuentaId'],
+      where: {
+        cuenta: { usuario: { gradoId, rol: 'ALUMNO' } },
+        fecha: { lte: rango.hasta },
+        NOT: { tipo: 'CIERRE', fecha: rango.hasta },
+      },
+      _sum: { monto: true },
+    });
+    return new Map(filas.map((f) => [f.cuentaId, f._sum.monto ?? new Prisma.Decimal(0)]));
+  }
+
+  private async calcularResumen(gradoId: string, rango: RangoUnidad | null = null) {
+    const enUnidad = rango ? { gte: rango.desde, lte: rango.hasta } : undefined;
+    const alCierre = rango?.estado === 'pasada' ? await this.saldosAlCierre(gradoId, rango) : null;
     const [alumnos, movimientos, pendientes] = await Promise.all([
       this.prisma.usuario.findMany({
         where: { gradoId, rol: 'ALUMNO' },
@@ -121,20 +148,30 @@ export class AulaService {
           activo: true,
           fotoUrl: true,
           cuenta: { select: { id: true, saldo: true } },
-          asignaciones: { where: { hasta: null }, take: 1, select: { trabajo: { select: { id: true, nombre: true } } } },
+          asignaciones: {
+            where: this.asignacionDe(rango),
+            orderBy: { desde: 'desc' },
+            take: 1,
+            select: { trabajo: { select: { id: true, nombre: true } } },
+          },
         },
         orderBy: [{ apellidos: 'asc' }, { nombre: 'asc' }],
       }),
       // Bonus y fines acumulados por cuenta, calculados en la base de datos.
       this.prisma.transaccion.groupBy({
         by: ['cuentaId', 'tipo'],
-        where: { tipo: { in: ['BONUS', 'FINE'] }, cuenta: { usuario: { gradoId, rol: 'ALUMNO' } } },
+        where: { tipo: { in: ['BONUS', 'FINE'] }, fecha: enUnidad, cuenta: { usuario: { gradoId, rol: 'ALUMNO' } } },
         _sum: { monto: true },
       }),
       // Bonus emitidos que el alumno todavía no cobra.
       this.prisma.cobroPendiente.groupBy({
         by: ['cuentaId'],
-        where: { estado: 'PENDIENTE', tipo: 'BONUS', cuenta: { usuario: { gradoId, rol: 'ALUMNO' } } },
+        where: {
+          estado: 'PENDIENTE',
+          tipo: 'BONUS',
+          creadoEn: enUnidad,
+          cuenta: { usuario: { gradoId, rol: 'ALUMNO' } },
+        },
         _sum: { monto: true },
       }),
     ]);
@@ -161,7 +198,11 @@ export class AulaService {
     const filas = alumnos.map((a) => {
       const pendiente = (a.cuenta && porCobrar.get(a.cuenta.id)) || new Prisma.Decimal(0);
       totalPorCobrar = totalPorCobrar.plus(pendiente);
-      const saldo = a.cuenta?.saldo ?? new Prisma.Decimal(0);
+      // Unidad pasada: saldo al cierre. Unidad futura: todavía no hay nada.
+      const saldo =
+        rango?.estado === 'futura'
+          ? new Prisma.Decimal(0)
+          : ((alCierre ? a.cuenta && alCierre.get(a.cuenta.id) : a.cuenta?.saldo) ?? new Prisma.Decimal(0));
       const mov = (a.cuenta && porCuenta.get(a.cuenta.id)) || { bonus: new Prisma.Decimal(0), fines: new Prisma.Decimal(0) };
       totalSaldo = totalSaldo.plus(saldo);
       totalBonus = totalBonus.plus(mov.bonus);
@@ -194,10 +235,16 @@ export class AulaService {
 
   // ───────────── Trabajos ─────────────
 
-  private async listarTrabajos(gradoId: string) {
+  private async listarTrabajos(gradoId: string, rango: RangoUnidad | null = null) {
     const lista = await this.prisma.trabajo.findMany({
       where: { gradoId },
-      include: incluirTrabajo,
+      include: {
+        asignaciones: {
+          ...incluirTrabajo.asignaciones,
+          where: this.asignacionDe(rango),
+          orderBy: { desde: 'desc' },
+        },
+      },
       orderBy: { nombre: 'asc' },
     });
     return lista.map((t) => this.formatearTrabajo(t));

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import Alerta from '@/components/Alerta.vue'
+import SelectorUnidad from '@/components/SelectorUnidad.vue'
 import { mensajeDeError } from '@/lib/errores'
+import { useUnidades } from '@/lib/unidades'
 import { cuentaService } from '@/services/cuenta.service'
 import type { EstadoDeCuenta, TipoMovimientoCuenta } from '@/types/cuenta'
 
@@ -24,6 +26,7 @@ const TIPOS: { valor: '' | TipoMovimientoCuenta; texto: string }[] = [
   { valor: 'COMPRA', texto: 'Compras' },
   { valor: 'TRANSFERENCIA', texto: 'Transferencias' },
   { valor: 'PRESTAMO', texto: 'Préstamos' },
+  { valor: 'CIERRE', texto: 'Cierres de unidad' },
 ]
 const NOMBRE_TIPO: Record<TipoMovimientoCuenta, string> = {
   SALARIO: 'Salario',
@@ -32,6 +35,7 @@ const NOMBRE_TIPO: Record<TipoMovimientoCuenta, string> = {
   COMPRA: 'Compra',
   TRANSFERENCIA: 'Transferencia',
   PRESTAMO: 'Préstamo',
+  CIERRE: 'Cierre de unidad',
 }
 
 const dinero = (v: string | number) => {
@@ -43,7 +47,19 @@ const fecha = (iso: string) =>
   new Date(iso).toLocaleDateString('es-GT', { day: '2-digit', month: 'short', year: 'numeric' })
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('es-GT', { hour: '2-digit', minute: '2-digit' })
 
+const { unidades, unidadId, unidad, errorUnidades, cargarUnidades } = useUnidades()
+
+/** La unidad elegida fija el rango de fechas. */
+function aplicarUnidad() {
+  filtros.desde = unidad.value?.inicio ?? ''
+  filtros.hasta = unidad.value?.fin ?? ''
+}
+
 const hayFiltros = computed(() => !!(filtros.tipo || filtros.desde || filtros.hasta))
+/** Filtros puestos por el alumno, aparte de las fechas propias de la unidad. */
+const filtrosPropios = computed(
+  () => !!filtros.tipo || filtros.desde !== (unidad.value?.inicio ?? '') || filtros.hasta !== (unidad.value?.fin ?? ''),
+)
 const totalPaginas = computed(() => (estado.value ? Math.max(1, Math.ceil(estado.value.total / estado.value.porPagina)) : 1))
 
 async function cargar() {
@@ -63,7 +79,11 @@ async function cargar() {
   }
 }
 
-onMounted(cargar)
+onMounted(async () => {
+  await cargarUnidades()
+  aplicarUnidad()
+  await cargar()
+})
 
 function filtrar() {
   pagina.value = 1
@@ -72,8 +92,12 @@ function filtrar() {
 
 function limpiar() {
   filtros.tipo = ''
-  filtros.desde = ''
-  filtros.hasta = ''
+  aplicarUnidad()
+  filtrar()
+}
+
+function cambiarUnidad() {
+  aplicarUnidad()
   filtrar()
 }
 
@@ -92,6 +116,8 @@ function irPagina(delta: number) {
       </div>
     </header>
 
+    <SelectorUnidad v-if="unidades.length" v-model="unidadId" :unidades="unidades" :error="errorUnidades" @cambio="cambiarUnidad" />
+
     <p v-if="cargando && !estado" class="estado" role="status">Cargando tu estado de cuenta…</p>
 
     <div v-else-if="errorCarga && !estado" class="estado error" role="alert">
@@ -108,11 +134,11 @@ function irPagina(delta: number) {
           <strong class="stat-valor" :class="{ negativo: Number(estado.saldo) < 0 }">{{ dinero(estado.saldo) }}</strong>
         </div>
         <div class="stat">
-          <span class="stat-etiqueta">Ingresos{{ hayFiltros ? ' (filtrados)' : '' }}</span>
+          <span class="stat-etiqueta">Ingresos{{ filtrosPropios ? ' (filtrados)' : unidad ? ' de la unidad' : '' }}</span>
           <strong class="stat-valor positivo">+{{ dinero(estado.totalIngresos) }}</strong>
         </div>
         <div class="stat">
-          <span class="stat-etiqueta">Egresos{{ hayFiltros ? ' (filtrados)' : '' }}</span>
+          <span class="stat-etiqueta">Egresos{{ filtrosPropios ? ' (filtrados)' : unidad ? ' de la unidad' : '' }}</span>
           <strong class="stat-valor negativo">−{{ dinero(estado.totalEgresos) }}</strong>
         </div>
       </section>
@@ -132,11 +158,12 @@ function irPagina(delta: number) {
           <label for="f-hasta" class="etiqueta">Hasta</label>
           <input id="f-hasta" v-model="filtros.hasta" type="date" class="entrada" :min="filtros.desde || undefined" @change="filtrar" />
         </div>
-        <button v-if="hayFiltros" type="button" class="btn secundario" @click="limpiar">Quitar filtros</button>
+        <button v-if="filtrosPropios" type="button" class="btn secundario" @click="limpiar">Quitar filtros</button>
       </form>
 
       <div v-if="!estado.movimientos.length" class="estado">
-        <p v-if="hayFiltros"><strong>No hay movimientos con esos filtros.</strong></p>
+        <p v-if="filtrosPropios"><strong>No hay movimientos con esos filtros.</strong></p>
+        <p v-else-if="hayFiltros"><strong>No hay movimientos en esta unidad.</strong></p>
         <template v-else>
           <p><strong>Aún no tienes movimientos.</strong></p>
           <p>Cuando cobres un salario o un bonus, aparecerá aquí.</p>

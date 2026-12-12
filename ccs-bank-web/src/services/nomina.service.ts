@@ -2,8 +2,8 @@ import { http } from '@/lib/http'
 import type { ConceptoNomina, DatosConcepto, DatosMovimiento, DetalleNomina, TransaccionClase } from '@/types/nomina'
 
 export const nominaService = {
-  async detalle(gradoId: string): Promise<DetalleNomina> {
-    const { data } = await http.get<DetalleNomina>(`/nomina/clases/${gradoId}`)
+  async detalle(gradoId: string, unidadId?: string): Promise<DetalleNomina> {
+    const { data } = await http.get<DetalleNomina>(`/nomina/clases/${gradoId}`, { params: { unidadId } })
     return data
   },
 
@@ -11,9 +11,10 @@ export const nominaService = {
     gradoId: string,
     tipo?: 'BONUS' | 'FINE' | 'SALARIO',
     alumnoId?: string,
+    unidadId?: string,
   ): Promise<TransaccionClase[]> {
     const { data } = await http.get<TransaccionClase[]>(`/nomina/clases/${gradoId}/transacciones`, {
-      params: { ...(tipo ? { tipo } : {}), ...(alumnoId ? { alumnoId } : {}) },
+      params: { ...(tipo ? { tipo } : {}), ...(alumnoId ? { alumnoId } : {}), ...(unidadId ? { unidadId } : {}) },
     })
     return data
   },
