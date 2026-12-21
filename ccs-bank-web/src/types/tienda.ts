@@ -8,9 +8,20 @@ export interface Producto {
   activo: boolean
 }
 
+/** Ventana en la que se puede comprar. Sin fechas, la tienda está siempre abierta. */
+export interface AperturaTienda {
+  /** AAAA-MM-DD */
+  abreEn: string | null
+  cierraEn: string | null
+  estado: 'abierta' | 'programada' | 'cerrada'
+  /** Por qué no se puede comprar ahora; null si está abierta. */
+  motivo: string | null
+}
+
 export interface CatalogoTienda {
   saldo: string
   productos: Producto[]
+  apertura: AperturaTienda
 }
 
 export interface ItemCompra {
@@ -33,6 +44,7 @@ export interface CompraDeClase extends CompraTienda {
 }
 
 export interface GestionTienda {
+  apertura: AperturaTienda
   productos: Producto[]
   compras: CompraDeClase[]
 }

@@ -47,10 +47,10 @@ const pendientes = computed(() => {
   const a = resumen.value?.atencion
   if (!a) return []
   return [
-    { etiqueta: 'Reportes por revisar', total: a.reportesPorRevisar },
-    { etiqueta: 'Salarios por pagar', total: a.salariosPorPagar },
-    { etiqueta: 'Premios por entregar', total: a.entregasPendientes },
-    { etiqueta: 'Tarjetas solicitadas', total: a.tarjetasSolicitadas },
+    { etiqueta: 'Reportes por revisar', total: a.reportesPorRevisar, ruta: 'nomina' },
+    { etiqueta: 'Salarios por pagar', total: a.salariosPorPagar, ruta: 'nomina' },
+    { etiqueta: 'Premios por entregar', total: a.entregasPendientes, ruta: 'tienda-clase' },
+    { etiqueta: 'Tarjetas solicitadas', total: a.tarjetasSolicitadas, ruta: 'tienda-clase', ver: 'tarjetas' },
   ]
 })
 
@@ -132,7 +132,7 @@ onMounted(async () => {
         <RouterLink
           v-for="p in pendientes"
           :key="p.etiqueta"
-          :to="{ name: 'nomina', query: { unidad: elegida || undefined } }"
+          :to="{ name: p.ruta, query: p.ruta === 'nomina' ? { unidad: elegida || undefined } : p.ver ? { ver: p.ver } : {} }"
           class="pendiente"
           :class="{ hay: p.total > 0 }"
         >

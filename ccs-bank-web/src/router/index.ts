@@ -82,6 +82,18 @@ const router = createRouter({
           meta: { titulo: 'Nómina', roles: ['MAESTRO', 'ADMIN'] },
         },
         {
+          path: 'asistencia',
+          name: 'asistencia',
+          component: () => import('@/views/docente/AsistenciaView.vue'),
+          meta: { titulo: 'Asistencia', roles: ['MAESTRO', 'ADMIN'] },
+        },
+        {
+          path: 'tienda-clase',
+          name: 'tienda-clase',
+          component: () => import('@/views/docente/TiendaDocenteView.vue'),
+          meta: { titulo: 'Tienda', roles: ['MAESTRO', 'ADMIN'] },
+        },
+        {
           path: 'clases',
           name: 'clases',
           component: () => import('@/views/docente/ClasesView.vue'),

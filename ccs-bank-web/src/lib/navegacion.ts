@@ -5,6 +5,8 @@ export interface ItemNav {
   icono: string
   /** Nombre de la ruta. Sin ruta = pantalla aún no construida. */
   ruta?: string
+  /** Título de la sección del menú en la que va. */
+  grupo?: string
 }
 
 const ICONOS = {
@@ -20,6 +22,7 @@ const ICONOS = {
     'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
   clases: 'M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z',
   nomina: 'M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
+  asistencia: 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
   cuentas:
     'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6M22 11h-6',
 } as const
@@ -27,40 +30,45 @@ const ICONOS = {
 export const DESCRIPCIONES: Record<string, string> = {
   cuenta: 'Consulta tu saldo y cobra tus pagos pendientes.',
   estado: 'Revisa el historial de tus transacciones.',
-  trabajo: 'Tu historial de trabajos y el reporte semanal en PDF.',
+  trabajo: 'Tu trabajo en la clase y el reporte semanal en PDF.',
   tienda: 'Canjea premios al final de la unidad.',
   perfil: 'Cambia tu nombre, tu foto y tu CV.',
-  dashboard: 'Resumen de las cuentas de los estudiantes.',
-  grado: 'Balance de bonus y fines, trabajos y sus responsabilidades.',
+  dashboard: 'Resumen de las cuentas de tus alumnos.',
+  grado: 'Tus alumnos: saldo, bonus, fines y trabajos.',
+  asistencia: 'Marca quién vino hoy, con la tarjeta o a mano.',
+  nomina: 'Reportes semanales, salarios, bonus y fines.',
+  'tienda-clase': 'Productos, compras por entregar y tarjetas NFC.',
   clases: 'Crea las clases y asigna a los docentes.',
   cuentas: 'Crea las cuentas de docentes y alumnos.',
-  nomina: 'Revisa reportes, paga salarios y gestiona la tienda.',
 }
 
 const INICIO: ItemNav = { id: 'inicio', etiqueta: 'Inicio', icono: ICONOS.inicio, ruta: 'inicio' }
+const PERFIL: ItemNav = { id: 'perfil', etiqueta: 'Perfil', icono: ICONOS.perfil, ruta: 'perfil', grupo: 'Mi cuenta' }
 
 const ALUMNO: ItemNav[] = [
   INICIO,
-  { id: 'cuenta', etiqueta: 'Cuenta', icono: ICONOS.cuenta, ruta: 'cuenta' },
-  { id: 'estado', etiqueta: 'Estado de cuenta', icono: ICONOS.estado, ruta: 'estado-de-cuenta' },
-  { id: 'trabajo', etiqueta: 'Trabajo', icono: ICONOS.trabajo, ruta: 'trabajo' },
-  { id: 'tienda', etiqueta: 'Tienda', icono: ICONOS.tienda, ruta: 'tienda' },
-  { id: 'perfil', etiqueta: 'Perfil', icono: ICONOS.perfil, ruta: 'perfil' },
+  { id: 'cuenta', etiqueta: 'Cuenta', icono: ICONOS.cuenta, ruta: 'cuenta', grupo: 'Mi dinero' },
+  { id: 'estado', etiqueta: 'Estado de cuenta', icono: ICONOS.estado, ruta: 'estado-de-cuenta', grupo: 'Mi dinero' },
+  { id: 'trabajo', etiqueta: 'Trabajo', icono: ICONOS.trabajo, ruta: 'trabajo', grupo: 'Mi clase' },
+  { id: 'tienda', etiqueta: 'Tienda', icono: ICONOS.tienda, ruta: 'tienda', grupo: 'Mi clase' },
+  PERFIL,
 ]
 
 const STAFF: ItemNav[] = [
   INICIO,
   { id: 'dashboard', etiqueta: 'Dashboard', icono: ICONOS.dashboard, ruta: 'dashboard' },
-  { id: 'grado', etiqueta: 'Grado', icono: ICONOS.grado, ruta: 'grado' },
-  { id: 'nomina', etiqueta: 'Nómina', icono: ICONOS.nomina, ruta: 'nomina' },
-  { id: 'perfil', etiqueta: 'Perfil', icono: ICONOS.perfil, ruta: 'perfil' },
+  { id: 'grado', etiqueta: 'Grado', icono: ICONOS.grado, ruta: 'grado', grupo: 'Mi clase' },
+  { id: 'asistencia', etiqueta: 'Asistencia', icono: ICONOS.asistencia, ruta: 'asistencia', grupo: 'Mi clase' },
+  { id: 'nomina', etiqueta: 'Nómina', icono: ICONOS.nomina, ruta: 'nomina', grupo: 'Mi clase' },
+  { id: 'tienda-clase', etiqueta: 'Tienda', icono: ICONOS.tienda, ruta: 'tienda-clase', grupo: 'Mi clase' },
+  PERFIL,
 ]
 
 const ADMIN: ItemNav[] = [
-  ...STAFF.slice(0, 3),
-  { id: 'clases', etiqueta: 'Clases', icono: ICONOS.clases, ruta: 'clases' },
-  { id: 'cuentas', etiqueta: 'Cuentas', icono: ICONOS.cuentas, ruta: 'cuentas' },
-  ...STAFF.slice(3),
+  ...STAFF.slice(0, 6),
+  { id: 'clases', etiqueta: 'Clases', icono: ICONOS.clases, ruta: 'clases', grupo: 'Administración' },
+  { id: 'cuentas', etiqueta: 'Cuentas', icono: ICONOS.cuentas, ruta: 'cuentas', grupo: 'Administración' },
+  PERFIL,
 ]
 
 export function itemsNavegacion(esStaff: boolean, esAdmin = false): ItemNav[] {

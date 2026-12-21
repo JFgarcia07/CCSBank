@@ -5,8 +5,6 @@ import ConceptoFormDialog from '@/components/ConceptoFormDialog.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import ReportesNomina from '@/components/ReportesNomina.vue'
 import SelectorUnidad from '@/components/SelectorUnidad.vue'
-import TarjetasNomina from '@/components/TarjetasNomina.vue'
-import TiendaNomina from '@/components/TiendaNomina.vue'
 import UnidadesDialog from '@/components/UnidadesDialog.vue'
 import { mensajeDeError } from '@/lib/errores'
 import { useUnidades } from '@/lib/unidades'
@@ -33,7 +31,7 @@ function alCambiarUnidades(lista: Unidad[]) {
   cargarClase()
 }
 const detalle = ref<DetalleNomina | null>(null)
-const pestana = ref<'emitir' | 'reportes' | 'conceptos' | 'tienda' | 'tarjetas'>('emitir')
+const pestana = ref<'emitir' | 'reportes' | 'conceptos'>('emitir')
 
 const cargandoClases = ref(true)
 const cargando = ref(false)
@@ -351,7 +349,7 @@ async function borrar() {
     <header v-if="!enPortada" class="cabecera">
       <div>
         <h1 class="titulo">Nómina</h1>
-        <p class="sub">Emite bonus y fines a los alumnos de tu clase.</p>
+        <p class="sub">Revisa reportes, paga salarios y emite bonus y fines a tu clase.</p>
       </div>
       <div v-if="clases.length > 1" class="selector campo">
         <label for="clase" class="etiqueta">Clase</label>
@@ -423,26 +421,6 @@ async function borrar() {
           @click="pestana = 'conceptos'"
         >
           Bonus y fines guardados
-        </button>
-        <button
-          type="button"
-          role="tab"
-          class="pestana"
-          :class="{ activa: pestana === 'tienda' }"
-          :aria-selected="pestana === 'tienda'"
-          @click="pestana = 'tienda'"
-        >
-          Tienda
-        </button>
-        <button
-          type="button"
-          role="tab"
-          class="pestana"
-          :class="{ activa: pestana === 'tarjetas' }"
-          :aria-selected="pestana === 'tarjetas'"
-          @click="pestana = 'tarjetas'"
-        >
-          Tarjetas
         </button>
       </div>
 
@@ -632,12 +610,6 @@ async function borrar() {
         :desde="unidad?.inicio"
         :hasta="unidad?.fin"
       />
-
-      <!-- ───── Pestaña: tienda ───── -->
-      <TiendaNomina v-else-if="pestana === 'tienda'" :clase-id="claseId" />
-
-      <!-- ───── Pestaña: tarjetas NFC ───── -->
-      <TarjetasNomina v-else-if="pestana === 'tarjetas'" :clase-id="claseId" />
 
       <!-- ───── Pestaña: catálogo ───── -->
       <div v-else class="rejilla dos">

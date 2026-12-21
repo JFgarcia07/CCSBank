@@ -105,6 +105,7 @@ async function comprar() {
 
     <template v-else-if="catalogo">
       <Alerta v-if="aviso" tipo="ok">{{ aviso }}</Alerta>
+      <Alerta v-if="catalogo.apertura.motivo" tipo="aviso">{{ catalogo.apertura.motivo }}</Alerta>
 
       <section class="saldo" aria-label="Saldo">
         <span class="saldo-etiqueta">Tu saldo</span>
@@ -168,7 +169,7 @@ async function comprar() {
         <Alerta v-if="!alcanza" tipo="aviso">
           Te faltan {{ dinero(faltante) }}. Quita algo del carrito o cobra tus pagos pendientes en Cuenta.
         </Alerta>
-        <button type="button" class="btn primario" :disabled="!alcanza || saldo < 0" @click="revisar">
+        <button type="button" class="btn primario" :disabled="!alcanza || saldo < 0 || catalogo.apertura.estado !== 'abierta'" @click="revisar">
           Comprar
         </button>
       </section>

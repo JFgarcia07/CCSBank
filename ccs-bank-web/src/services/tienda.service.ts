@@ -1,5 +1,6 @@
 import { http } from '@/lib/http'
 import type {
+  AperturaTienda,
   CatalogoTienda,
   CompraTienda,
   ConsultaTarjeta,
@@ -31,6 +32,11 @@ export const tiendaService = {
   // Docente / admin
   async gestion(gradoId: string): Promise<GestionTienda> {
     const { data } = await http.get<GestionTienda>(`/nomina/clases/${gradoId}/tienda`)
+    return data
+  },
+
+  async programarApertura(gradoId: string, abreEn: string | null, cierraEn: string | null): Promise<AperturaTienda> {
+    const { data } = await http.put<AperturaTienda>(`/nomina/clases/${gradoId}/apertura`, { abreEn, cierraEn })
     return data
   },
 

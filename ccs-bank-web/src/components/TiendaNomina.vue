@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import Alerta from '@/components/Alerta.vue'
+import AperturaTienda from '@/components/AperturaTienda.vue'
 import CobroTarjeta from '@/components/CobroTarjeta.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import ProductoFormDialog from '@/components/ProductoFormDialog.vue'
@@ -152,6 +153,8 @@ async function entrega(id: string, entregada: boolean) {
   <div v-else-if="datos" class="tienda-nomina">
     <Alerta v-if="aviso" tipo="ok">{{ aviso }}</Alerta>
     <Alerta v-if="errorAccion" tipo="error">{{ errorAccion }}</Alerta>
+
+    <AperturaTienda :clase-id="claseId" :apertura="datos.apertura" @guardado="(a) => datos && (datos.apertura = a)" />
 
     <CobroTarjeta
       :clase-id="claseId"

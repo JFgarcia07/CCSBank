@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { UsuarioActual } from '../../common/decorators/usuario-actual.decorator.js';
 import type { UsuarioAutenticado } from '../../common/tipos/usuario-autenticado.js';
+import { AperturaTiendaDto } from './dto/apertura.dto.js';
 import { ComprarDto } from './dto/comprar.dto.js';
 import { ActualizarProductoDto, CrearProductoDto } from './dto/producto.dto.js';
 import { CobroTarjetaDto, ConsultarTarjetaDto, RegistrarTarjetaDto } from './dto/tarjeta.dto.js';
@@ -47,6 +48,16 @@ export class TiendaGestionController {
   @ApiOperation({ summary: 'Productos y compras de la tienda de la clase' })
   gestion(@Param('id', ParseUUIDPipe) id: string, @UsuarioActual() usuario: UsuarioAutenticado) {
     return this.tienda.gestion(id, usuario);
+  }
+
+  @Put('clases/:id/apertura')
+  @ApiOperation({ summary: 'Programar desde y hasta qué día pueden comprar los alumnos' })
+  programarApertura(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AperturaTiendaDto,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ) {
+    return this.tienda.programarApertura(id, dto, usuario);
   }
 
   @Post('clases/:id/productos')

@@ -48,6 +48,11 @@ enum EstadoPrestamo {
   PAGADO
 }
 
+enum EstadoAsistencia {
+  ASISTIO
+  AUSENCIA_JUSTIFICADA
+  AUSENCIA_INJUSTIFICADA
+}
 enum EstadoTarjeta {
   SOLICITADA
   ACTIVA
@@ -65,6 +70,10 @@ model Grado {
   trabajos Trabajo[]
   conceptos ConceptoNomina[]
   productos Producto[]
+  asistencias Asistencia[]
+  // Ventana en la que los alumnos pueden comprar. Sin fechas, la tienda está siempre abierta.
+  tiendaAbreEn   DateTime? @db.Date
+  tiendaCierraEn DateTime? @db.Date
   creadoEn DateTime  @default(now())
 }
 
@@ -93,6 +102,8 @@ model Usuario {
   prestamosAutorizados Prestamo[]  @relation("PrestamoAutorizador")
   compras         Compra[]
   gradosAsignados MaestroGrado[]
+  asistencias     Asistencia[] @relation("AsistenciaAlumno")
+  asistenciasMarcadas Asistencia[] @relation("AsistenciaRegistrador")
   auditorias      Auditoria[]
   transaccionesCreadas Transaccion[] @relation("TransaccionCreadaPor")
 
@@ -284,6 +295,27 @@ model Tarjeta {
   estado    EstadoTarjeta @default(SOLICITADA)
   intentosFallidos Int @default(0) // PIN incorrecto seguidos; a los 5 se bloquea
   creadoEn  DateTime      @default(now())
+}
+
+// ───────────── Asistencia ─────────────
+
+// Un registro por alumno y por día. Se marca con la tarjeta (siempre "asistió") o a mano.
+model Asistencia {
+  id            String           @id @default(uuid())
+  alumnoId      String
+  alumno        Usuario          @relation("AsistenciaAlumno", fields: [alumnoId], references: [id], onDelete: Cascade)
+  gradoId       String
+  grado         Grado            @relation(fields: [gradoId], references: [id], onDelete: Cascade)
+  fecha         DateTime         @db.Date
+  estado        EstadoAsistencia
+  porTarjeta    Boolean          @default(false)
+  registradoPorId String?
+  registradoPor Usuario?         @relation("AsistenciaRegistrador", fields: [registradoPorId], references: [id])
+  creadoEn      DateTime         @default(now())
+  actualizadoEn DateTime         @updatedAt
+
+  @@unique([alumnoId, fecha])
+  @@index([gradoId, fecha])
 }
 
 // ───────────── Unidades (quarters) ─────────────

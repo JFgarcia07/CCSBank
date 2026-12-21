@@ -1,9 +1,24 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
+import { DESCRIPCIONES, itemsNavegacion } from '@/lib/navegacion'
 import { useAuthStore } from '@/stores/auth'
 import logo from '@/assets/logo-ccs-color-600.webp'
 
 const auth = useAuthStore()
+
+/** Atajos a cada sección, agrupados igual que el menú. */
+const secciones = computed(() => {
+  const grupos: { titulo: string; items: ReturnType<typeof itemsNavegacion> }[] = []
+  for (const item of itemsNavegacion(auth.esStaff, auth.rol === 'ADMIN')) {
+    if (item.id === 'inicio' || !item.ruta) continue
+    const titulo = item.grupo ?? 'Resumen'
+    const grupo = grupos.find((g) => g.titulo === titulo)
+    if (grupo) grupo.items.push(item)
+    else grupos.push({ titulo, items: [item] })
+  }
+  return grupos
+})
 
 const etiquetaRol = computed(
   () => ({ ALUMNO: 'Alumno', MAESTRO: 'Maestro', ADMIN: 'Administrador' })[auth.rol ?? 'ALUMNO'],
@@ -12,16 +27,16 @@ const etiquetaRol = computed(
 const pasos = computed(() =>
   auth.esStaff
     ? [
-        { titulo: 'Revisa', texto: 'Aprueba o rechaza los reportes semanales en PDF de tus alumnos.' },
-        { titulo: 'Paga', texto: 'Genera los salarios y emite bonus o fines desde Nómina.' },
-        { titulo: 'Autoriza', texto: 'Aprueba préstamos y solicitudes de tarjeta.' },
-        { titulo: 'Gestiona', texto: 'Mantén la tienda con premios y existencias al día.' },
+        { titulo: 'Revisa', ruta: 'nomina', texto: 'Aprueba o rechaza los reportes semanales en PDF de tus alumnos, en Nómina.' },
+        { titulo: 'Paga', ruta: 'nomina', texto: 'Paga los salarios y emite bonus o fines, también en Nómina.' },
+        { titulo: 'Autoriza', ruta: 'tienda-clase', texto: 'Aprueba las solicitudes de tarjeta NFC de tus alumnos, en Tienda.' },
+        { titulo: 'Gestiona', ruta: 'tienda-clase', texto: 'Mantén los premios y existencias al día, en Tienda.' },
       ]
     : [
-        { titulo: 'Trabaja', texto: 'Cumple las tareas de tu trabajo en el aula.' },
-        { titulo: 'Reporta', texto: 'Sube cada semana tu reporte en PDF desde Trabajo.' },
-        { titulo: 'Cobra', texto: 'Cuando tu maestro lo aprueba, cobra tu salario en Cuenta.' },
-        { titulo: 'Compra', texto: 'Al final de la unidad canjea premios en la Tienda.' },
+        { titulo: 'Trabaja', ruta: 'trabajo', texto: 'Cumple las tareas de tu trabajo; lo ves en Trabajo.' },
+        { titulo: 'Reporta', ruta: 'trabajo', texto: 'Sube cada semana tu reporte en PDF, en Trabajo.' },
+        { titulo: 'Cobra', ruta: 'cuenta', texto: 'Cuando tu maestro lo aprueba, cobra tu salario en Cuenta.' },
+        { titulo: 'Compra', ruta: 'tienda', texto: 'Al final de la unidad canjea premios en la Tienda.' },
       ],
 )
 
@@ -86,6 +101,23 @@ const estiloIntro = computed(() =>
 
 <template>
   <div class="inicio">
+    <!-- Atajos: todo lo que puedes hacer y dónde está -->
+    <section class="atajos" aria-labelledby="atajos-titulo">
+      <h2 id="atajos-titulo" class="atajos-titulo">Hola, {{ auth.usuario?.nombre }}. ¿Qué quieres hacer?</h2>
+      <div v-for="g in secciones" :key="g.titulo" class="atajos-grupo">
+        <h3 class="atajos-seccion">{{ g.titulo }}</h3>
+        <div class="atajos-rejilla">
+          <RouterLink v-for="i in g.items" :key="i.id" :to="{ name: i.ruta }" class="atajo">
+            <svg viewBox="0 0 24 24" class="atajo-icono" aria-hidden="true"><path :d="i.icono" /></svg>
+            <span class="atajo-texto">
+              <strong>{{ i.etiqueta }}</strong>
+              <small>{{ DESCRIPCIONES[i.id] }}</small>
+            </span>
+          </RouterLink>
+        </div>
+      </div>
+    </section>
+
     <!-- Vitrina del producto (el logo) -->
     <section ref="vitrina" class="vitrina" :class="{ estatica: sinMovimiento }" aria-labelledby="saludo">
       <div ref="escenario" class="escenario">
@@ -119,7 +151,11 @@ const estiloIntro = computed(() =>
             :class="[i % 2 === 0 ? 'izq' : 'der', `fila-${Math.floor(i / 2) + 1}`, { activo: activo === i }]"
           >
             <span class="numero">{{ i + 1 }}</span>
-            <h2 class="paso-titulo">{{ paso.titulo }}</h2>
+            <h2 class="paso-titulo">
+              <RouterLink :to="{ name: paso.ruta }" class="paso-enlace" :tabindex="activo === i || sinMovimiento ? 0 : -1">
+                {{ paso.titulo }} <span aria-hidden="true">→</span>
+              </RouterLink>
+            </h2>
             <p class="texto">{{ paso.texto }}</p>
           </li>
         </ol>
@@ -132,7 +168,7 @@ const estiloIntro = computed(() =>
 .inicio {
   display: flex;
   flex-direction: column;
-  gap: 56px;
+  gap: 40px;
   max-width: 1100px;
   margin: 0 auto;
 }
@@ -371,6 +407,100 @@ const estiloIntro = computed(() =>
   color: var(--color-texto-suave);
 }
 
+.paso {
+  pointer-events: none;
+}
+
+.paso.activo {
+  pointer-events: auto;
+}
+
+.paso-enlace {
+  color: inherit;
+  text-decoration: none;
+}
+
+.paso-enlace:hover,
+.paso-enlace:focus-visible {
+  color: var(--color-acento-texto);
+}
+
+/* ───── Atajos ───── */
+.atajos {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding-top: 8px;
+}
+
+.atajos-titulo {
+  margin: 0;
+  font-family: var(--fuente-titulo);
+  font-size: 1.5rem;
+  color: var(--color-azul-2);
+}
+
+.atajos-seccion {
+  margin: 0 0 10px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-acento-texto);
+}
+
+.atajos-rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.atajo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  color: var(--color-texto);
+  text-decoration: none;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-top: 3px solid var(--color-acento);
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.atajo:hover,
+.atajo:focus-visible {
+  box-shadow: var(--sombra-md);
+  transform: translateY(-2px);
+}
+
+.atajo-icono {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+  fill: none;
+  stroke: var(--color-azul-2);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  background: var(--color-crema);
+  border-radius: 12px;
+}
+
+.atajo-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.atajo-texto small {
+  font-size: 0.82rem;
+  color: var(--color-texto-suave);
+}
+
 /* ───── Celulares ───── */
 @media (max-width: 700px) {
   .escenario {
@@ -446,6 +576,7 @@ const estiloIntro = computed(() =>
 }
 
 .estatica .paso {
+  pointer-events: auto;
   position: static;
   opacity: 1;
   transform: none;

@@ -8,8 +8,11 @@ import {
 import bcrypt from 'bcrypt';
 import { Prisma } from '../../generated/prisma/client.js';
 import type { UsuarioAutenticado } from '../../common/tipos/usuario-autenticado.js';
+import { hoyGuatemala } from '../../common/unidades.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { estadoTienda, motivoCerrada } from './apertura.js';
 import { ComprarDto } from './dto/comprar.dto.js';
+import { AperturaTiendaDto } from './dto/apertura.dto.js';
 import { ActualizarProductoDto, CrearProductoDto } from './dto/producto.dto.js';
 import { CobroTarjetaDto } from './dto/tarjeta.dto.js';
 
@@ -18,6 +21,16 @@ const MAX_INTENTOS_PIN = 5;
 const dinero = (d: Prisma.Decimal | null | undefined) => (d ?? new Prisma.Decimal(0)).toFixed(2);
 
 const COMPRAS_RECIENTES = 50;
+
+const diaTexto = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
+
+/** Ventana de apertura de la tienda de una clase y si hoy está abierta. */
+const verApertura = (g: { tiendaAbreEn: Date | null; tiendaCierraEn: Date | null } | null) => {
+  const abreEn = diaTexto(g?.tiendaAbreEn ?? null);
+  const cierraEn = diaTexto(g?.tiendaCierraEn ?? null);
+  const estado = estadoTienda(abreEn, cierraEn, hoyGuatemala());
+  return { abreEn, cierraEn, estado, motivo: motivoCerrada(estado, abreEn) };
+};
 
 const selectProducto = {
   id: true,
@@ -66,6 +79,12 @@ export class TiendaService {
       where: { id: usuario.id },
       select: { gradoId: true, cuenta: { select: { saldo: true } } },
     });
+    const grado = alumno?.gradoId
+      ? await this.prisma.grado.findUnique({
+          where: { id: alumno.gradoId },
+          select: { tiendaAbreEn: true, tiendaCierraEn: true },
+        })
+      : null;
     const productos = alumno?.gradoId
       ? await this.prisma.producto.findMany({
           where: { gradoId: alumno.gradoId, activo: true, stock: { gt: 0 } },
@@ -73,7 +92,7 @@ export class TiendaService {
           orderBy: { nombre: 'asc' },
         })
       : [];
-    return { saldo: dinero(alumno?.cuenta?.saldo), productos: productos.map(verProducto) };
+    return { saldo: dinero(alumno?.cuenta?.saldo), productos: productos.map(verProducto), apertura: verApertura(grado) };
   }
 
   /**
@@ -108,6 +127,13 @@ export class TiendaService {
       if (!alumno?.gradoId || (gradoRequerido && alumno.gradoId !== gradoRequerido)) {
         throw new ForbiddenException('El alumno no pertenece a esta clase.');
       }
+      const apertura = verApertura(
+        await tx.grado.findUnique({
+          where: { id: alumno.gradoId },
+          select: { tiendaAbreEn: true, tiendaCierraEn: true },
+        }),
+      );
+      if (apertura.motivo) throw new ConflictException(apertura.motivo);
       const cuenta = await tx.cuenta.upsert({
         where: { usuarioId: alumnoId },
         create: { usuarioId: alumnoId },
@@ -217,7 +243,8 @@ export class TiendaService {
   /** Productos de la clase (incluye los ocultos) y las compras recientes. */
   async gestion(gradoId: string, usuario: UsuarioAutenticado) {
     await this.verificarAcceso(usuario, gradoId);
-    const [productos, compras] = await Promise.all([
+    const [grado, productos, compras] = await Promise.all([
+      this.prisma.grado.findUnique({ where: { id: gradoId }, select: { tiendaAbreEn: true, tiendaCierraEn: true } }),
       this.prisma.producto.findMany({ where: { gradoId }, select: selectProducto, orderBy: { nombre: 'asc' } }),
       this.prisma.compra.findMany({
         where: { alumno: { gradoId } },
@@ -227,9 +254,42 @@ export class TiendaService {
       }),
     ]);
     return {
+      apertura: verApertura(grado),
       productos: productos.map(verProducto),
       compras: compras.map((c) => ({ ...verCompra(c), alumno: `${c.alumno.nombre} ${c.alumno.apellidos}` })),
     };
+  }
+
+  /** Programa desde y hasta qué día pueden comprar los alumnos. Sin fecha = sin límite por ese lado. */
+  async programarApertura(gradoId: string, dto: AperturaTiendaDto, usuario: UsuarioAutenticado) {
+    await this.verificarAcceso(usuario, gradoId);
+    const abreEn = dto.abreEn ?? null;
+    const cierraEn = dto.cierraEn ?? null;
+    for (const f of [abreEn, cierraEn]) {
+      if (f && (Number.isNaN(Date.parse(f)) || new Date(f).toISOString().slice(0, 10) !== f)) {
+        throw new BadRequestException('Alguna fecha no es válida.');
+      }
+    }
+    if (abreEn && cierraEn && abreEn > cierraEn) {
+      throw new BadRequestException('La tienda no puede cerrar antes de abrir.');
+    }
+    const [grado] = await this.prisma.$transaction([
+      this.prisma.grado.update({
+        where: { id: gradoId },
+        data: { tiendaAbreEn: abreEn ? new Date(abreEn) : null, tiendaCierraEn: cierraEn ? new Date(cierraEn) : null },
+        select: { tiendaAbreEn: true, tiendaCierraEn: true },
+      }),
+      this.prisma.auditoria.create({
+        data: {
+          usuarioId: usuario.id,
+          accion: 'PROGRAMAR_TIENDA',
+          entidad: 'Grado',
+          entidadId: gradoId,
+          detalle: { abreEn, cierraEn },
+        },
+      }),
+    ]);
+    return verApertura(grado);
   }
 
   async crearProducto(gradoId: string, dto: CrearProductoDto, usuario: UsuarioAutenticado) {

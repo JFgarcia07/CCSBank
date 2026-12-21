@@ -10,7 +10,13 @@ const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 
-const items = computed(() => itemsNavegacion(auth.esStaff, auth.rol === 'ADMIN'))
+const items = computed(() =>
+  itemsNavegacion(auth.esStaff, auth.rol === 'ADMIN').map((item, i, todos) => ({
+    ...item,
+    // El título de la sección sale solo en el primer elemento de cada grupo.
+    titulo: item.grupo && item.grupo !== todos[i - 1]?.grupo ? item.grupo : '',
+  })),
+)
 const etiquetaRol = computed(
   () => ({ ALUMNO: 'Alumno', MAESTRO: 'Maestro', ADMIN: 'Administrador' })[auth.rol ?? 'ALUMNO'],
 )
@@ -58,6 +64,7 @@ async function salir() {
 
       <nav class="menu">
         <template v-for="item in items" :key="item.id">
+          <p v-if="item.titulo" class="seccion">{{ item.titulo }}</p>
           <RouterLink v-if="item.ruta" :to="{ name: item.ruta }" class="item" active-class="activo">
             <svg viewBox="0 0 24 24" class="icono" aria-hidden="true"><path :d="item.icono" /></svg>
             {{ item.etiqueta }}
@@ -175,6 +182,15 @@ async function salir() {
   gap: 4px;
   flex: 1;
   overflow-y: auto;
+}
+
+.seccion {
+  margin: 14px 12px 4px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-acento);
 }
 
 .item,

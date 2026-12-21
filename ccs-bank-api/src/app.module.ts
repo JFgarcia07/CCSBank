@@ -13,6 +13,7 @@ import { DashboardModule } from './modules/dashboard/dashboard.module.js';
 import { CuentaModule } from './modules/cuenta/cuenta.module.js';
 import { PerfilModule } from './modules/perfil/perfil.module.js';
 import { ReportesModule } from './modules/reportes/reportes.module.js';
+import { AsistenciaModule } from './modules/asistencia/asistencia.module.js';
 import { TiendaModule } from './modules/tienda/tienda.module.js';
 import { UnidadesModule } from './modules/unidades/unidades.module.js';
 import { UsuariosModule } from './modules/usuarios/usuarios.module.js';
@@ -54,6 +55,7 @@ const VARIABLES_REQUERIDAS = ['DATABASE_URL', 'JWT_SECRET'];
     TiendaModule,
     UnidadesModule,
     DashboardModule,
+    AsistenciaModule,
   ],
   controllers: [HealthController],
   providers: [
