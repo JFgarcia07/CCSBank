@@ -16,7 +16,10 @@ export class CuentaService {
   constructor(private readonly prisma: PrismaService) {}
 
   /** La cuenta se abre al crear al alumno; si por alguna razón falta, se abre en 0. */
-  private cuentaDe(usuarioId: string, tx: Tx | PrismaService = this.prisma) {
+  private async cuentaDe(usuarioId: string, tx: Tx | PrismaService = this.prisma) {
+    // Casi siempre existe: una sola lectura es mucho más rápida que un upsert (que abre una transacción).
+    const existente = await tx.cuenta.findUnique({ where: { usuarioId }, select: { id: true, saldo: true } });
+    if (existente) return existente;
     return tx.cuenta.upsert({
       where: { usuarioId },
       create: { usuarioId },
@@ -27,12 +30,21 @@ export class CuentaService {
 
   /** Saldo (puede ser negativo si el alumno tiene una deuda) y cobros pendientes. */
   async resumen(usuario: UsuarioAutenticado) {
-    const cuenta = await this.cuentaDe(usuario.id);
-    const pendientes = await this.prisma.cobroPendiente.findMany({
-      where: { cuentaId: cuenta.id, estado: 'PENDIENTE' },
-      select: { id: true, tipo: true, monto: true, concepto: true, creadoEn: true },
-      orderBy: { creadoEn: 'desc' },
+    // Cuenta y cobros pendientes en una sola consulta.
+    const datos = await this.prisma.cuenta.findUnique({
+      where: { usuarioId: usuario.id },
+      select: {
+        id: true,
+        saldo: true,
+        cobrosPendientes: {
+          where: { estado: 'PENDIENTE' },
+          select: { id: true, tipo: true, monto: true, concepto: true, creadoEn: true },
+          orderBy: { creadoEn: 'desc' },
+        },
+      },
     });
+    const cuenta = datos ?? (await this.cuentaDe(usuario.id));
+    const pendientes = datos?.cobrosPendientes ?? [];
     const totalPendiente = pendientes.reduce((suma, p) => suma.plus(p.monto), new Prisma.Decimal(0));
 
     return {
