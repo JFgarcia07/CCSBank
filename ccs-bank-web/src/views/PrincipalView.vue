@@ -42,7 +42,7 @@ const pasos = computed(() =>
 
 // ───── Vitrina: el logo queda fijo y gira mientras se hace scroll ─────
 const INTRO = 0.12 // fracción inicial del recorrido que muestra la presentación
-const BARRA = 68 // alto de la barra superior fija (px)
+const BARRA = 84 // barra superior fija (68 px) más un margen, donde se detiene la tarjeta (px)
 
 const sinMovimiento =
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -101,9 +101,18 @@ const estiloIntro = computed(() =>
 
 <template>
   <div class="inicio">
+    <!-- Cabecera: se saluda una sola vez -->
+    <header class="cabecera-inicio">
+      <p class="chip">{{ etiquetaRol }} · Carné {{ auth.usuario?.carne }}</p>
+      <h1 class="saludo">Hola, {{ auth.usuario?.nombre }}</h1>
+      <p class="lema">
+        La economía del aula de Calvary School: trabajas, ganas y aprendes a administrar tu dinero.
+      </p>
+    </header>
+
     <!-- Atajos: todo lo que puedes hacer y dónde está -->
     <section class="atajos" aria-labelledby="atajos-titulo">
-      <h2 id="atajos-titulo" class="atajos-titulo">Hola, {{ auth.usuario?.nombre }}. ¿Qué quieres hacer?</h2>
+      <h2 id="atajos-titulo" class="atajos-titulo">¿Qué quieres hacer?</h2>
       <div v-for="g in secciones" :key="g.titulo" class="atajos-grupo">
         <h3 class="atajos-seccion">{{ g.titulo }}</h3>
         <div class="atajos-rejilla">
@@ -118,12 +127,12 @@ const estiloIntro = computed(() =>
       </div>
     </section>
 
-    <!-- Vitrina del producto (el logo) -->
-    <section ref="vitrina" class="vitrina" :class="{ estatica: sinMovimiento }" aria-labelledby="saludo">
+    <!-- Vitrina del producto (el logo): una tarjeta más, con el mismo estilo que los atajos -->
+    <section ref="vitrina" class="vitrina" :class="{ estatica: sinMovimiento }" aria-labelledby="como-funciona">
+      <h3 class="atajos-seccion rotulo">Así funciona</h3>
       <div ref="escenario" class="escenario">
         <div class="intro" :style="estiloIntro">
-          <p class="chip">{{ etiquetaRol }} · Carné {{ auth.usuario?.carne }}</p>
-          <h1 id="saludo" class="saludo">Hola, {{ auth.usuario?.nombre }}</h1>
+          <h2 id="como-funciona" class="intro-titulo">Del trabajo al premio</h2>
         </div>
 
         <div class="pieza">
@@ -136,10 +145,6 @@ const estiloIntro = computed(() =>
         </div>
 
         <div class="intro intro-pie" :style="estiloIntro">
-          <p class="lema">
-            La economía del aula de Calvary Christian School: trabajas, ganas y aprendes a
-            administrar tu dinero.
-          </p>
           <p v-if="!sinMovimiento" class="pista" aria-hidden="true">Desliza para conocer más <span>↓</span></p>
         </div>
 
@@ -168,28 +173,53 @@ const estiloIntro = computed(() =>
 .inicio {
   display: flex;
   flex-direction: column;
-  gap: 40px;
+  gap: 32px;
   max-width: 1100px;
   margin: 0 auto;
 }
 
+/* ───── Cabecera ───── */
+.cabecera-inicio {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding-top: 8px;
+}
+
+.cabecera-inicio .chip {
+  margin: 0 0 4px;
+}
+
 /* ───── Vitrina ───── */
 .vitrina {
-  /* Alto = una pantalla + recorrido de scroll durante el que el escenario queda fijo. */
-  height: calc(100dvh - 68px + 260vh);
+  /* Alto = la tarjeta + recorrido de scroll durante el que queda fija. */
+  height: calc(100dvh - 100px + 200vh);
+}
+
+.rotulo {
+  margin-bottom: 12px;
 }
 
 .escenario {
   position: sticky;
-  top: 68px;
+  top: 84px;
   display: grid;
   grid-template-columns: 1fr minmax(260px, 380px) 1fr;
   grid-template-rows: 1fr 1fr;
   align-items: center;
   gap: 0 24px;
-  height: calc(100dvh - 68px);
-  min-height: 520px;
-  background: radial-gradient(ellipse at 50% 48%, #ffffff 0%, rgba(246, 241, 230, 0.7) 45%, transparent 72%);
+  height: calc(100dvh - 100px - 32px);
+  min-height: 500px;
+  padding: 0 24px;
+  overflow: hidden;
+  /* Misma tarjeta que los atajos (borde dorado arriba), con un resplandor detrás del escudo. */
+  background:
+    radial-gradient(ellipse at 50% 50%, #ffffff 0%, rgba(246, 241, 230, 0.85) 55%, var(--color-superficie-suave) 100%);
+  border: 1px solid var(--color-borde);
+  border-top: 3px solid var(--color-acento);
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-sm);
 }
 
 .pieza {
@@ -258,7 +288,7 @@ const estiloIntro = computed(() =>
 /* Presentación (se desvanece al empezar a bajar) */
 .intro {
   position: absolute;
-  inset: 3% 0 auto;
+  inset: 6% 0 auto;
   z-index: 2;
   display: flex;
   flex-direction: column;
@@ -268,7 +298,7 @@ const estiloIntro = computed(() =>
 }
 
 .intro-pie {
-  inset: auto 0 3%;
+  inset: auto 0 5%;
 }
 
 .chip {
@@ -287,8 +317,15 @@ const estiloIntro = computed(() =>
 .saludo {
   margin: 0;
   font-family: var(--fuente-titulo);
-  font-size: clamp(2rem, 5vw, 3.6rem);
+  font-size: clamp(1.9rem, 4vw, 2.8rem);
   line-height: 1.1;
+  color: var(--color-azul-2);
+}
+
+.intro-titulo {
+  margin: 0;
+  font-family: var(--fuente-titulo);
+  font-size: clamp(1.3rem, 2.6vw, 1.8rem);
   color: var(--color-azul-2);
 }
 
@@ -508,6 +545,7 @@ const estiloIntro = computed(() =>
     flex-direction: column;
     justify-content: center;
     gap: 0;
+    padding: 0 8px;
   }
 
   .pieza {
@@ -551,6 +589,10 @@ const estiloIntro = computed(() =>
 /* ───── Sin animaciones: todo visible, sin escenario fijo ───── */
 .estatica {
   height: auto;
+}
+
+.estatica .intro-titulo {
+  margin-bottom: 8px;
 }
 
 .estatica .escenario {
