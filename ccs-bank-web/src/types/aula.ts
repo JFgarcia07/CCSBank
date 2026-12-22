@@ -12,6 +12,8 @@ export interface AlumnoResumen {
   activo: boolean
   /** URL temporal de su foto (null si no tiene). */
   fotoUrl: string | null
+  /** Si el alumno ya subió su CV. */
+  tieneCv: boolean
   /** Montos como texto con 2 decimales (vienen de Decimal). */
   saldo: string
   bonus: string

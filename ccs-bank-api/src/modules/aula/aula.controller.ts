@@ -50,6 +50,16 @@ export class AulaController {
     return this.aula.resumen(id, usuario);
   }
 
+  @Get('clases/:id/alumnos/:alumnoId/cv')
+  @ApiOperation({ summary: 'URL temporal (firmada) del CV de un alumno de la clase' })
+  cvDeAlumno(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('alumnoId', ParseUUIDPipe) alumnoId: string,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ) {
+    return this.aula.urlDelCvDeAlumno(id, alumnoId, usuario);
+  }
+
   @Get('clases/:id/trabajos')
   @ApiOperation({ summary: 'Trabajos de la clase con su alumno asignado' })
   trabajos(@Param('id', ParseUUIDPipe) id: string, @UsuarioActual() usuario: UsuarioAutenticado) {

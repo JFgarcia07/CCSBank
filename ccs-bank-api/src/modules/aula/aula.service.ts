@@ -120,6 +120,24 @@ export class AulaService {
     return resumen;
   }
 
+  /** URL temporal del CV de un alumno de la clase. Queda registrado quién lo abrió. */
+  async urlDelCvDeAlumno(gradoId: string, alumnoId: string, usuario: UsuarioAutenticado) {
+    await this.verificarAcceso(usuario, gradoId);
+    const alumno = await this.prisma.usuario.findUnique({
+      where: { id: alumnoId },
+      select: { rol: true, gradoId: true, cvUrl: true },
+    });
+    if (!alumno || alumno.rol !== 'ALUMNO' || alumno.gradoId !== gradoId) {
+      throw new NotFoundException('El alumno no está en esta clase.');
+    }
+    if (!alumno.cvUrl) throw new NotFoundException('Este alumno aún no ha subido su CV.');
+    const url = await this.almacenamiento.urlFirmada('cvs', alumno.cvUrl);
+    await this.prisma.auditoria.create({
+      data: { usuarioId: usuario.id, accion: 'VER_CV', entidad: 'Usuario', entidadId: alumnoId, detalle: { gradoId } },
+    });
+    return { url };
+  }
+
   /** Saldo de cada cuenta al terminar una unidad pasada (antes de su movimiento de cierre). */
   private async saldosAlCierre(gradoId: string, rango: RangoUnidad) {
     const filas = await this.prisma.transaccion.groupBy({
@@ -147,6 +165,7 @@ export class AulaService {
           apellidos: true,
           activo: true,
           fotoUrl: true,
+          cvUrl: true,
           cuenta: { select: { id: true, saldo: true } },
           asignaciones: {
             where: this.asignacionDe(rango),
@@ -214,6 +233,7 @@ export class AulaService {
         apellidos: a.apellidos,
         activo: a.activo,
         fotoUrl: (a.fotoUrl && urlsFoto.get(a.fotoUrl)) || null,
+        tieneCv: !!a.cvUrl,
         saldo: dinero(saldo),
         bonus: dinero(mov.bonus),
         bonusPorCobrar: dinero(pendiente),

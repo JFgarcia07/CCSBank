@@ -18,6 +18,12 @@ export const aulaService = {
     return data
   },
 
+  /** URL temporal del CV de un alumno de la clase. */
+  async urlDelCv(gradoId: string, alumnoId: string): Promise<string> {
+    const { data } = await http.get<{ url: string }>(`/aula/clases/${gradoId}/alumnos/${alumnoId}/cv`)
+    return data.url
+  },
+
   async trabajos(gradoId: string): Promise<TrabajoAula[]> {
     const { data } = await http.get<TrabajoAula[]>(`/aula/clases/${gradoId}/trabajos`)
     return data

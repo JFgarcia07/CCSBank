@@ -31,6 +31,24 @@ const resumen = ref<ResumenAula | null>(null)
 const trabajos = ref<TrabajoAula[]>([])
 const pestana = ref<'alumnos' | 'trabajos'>('alumnos')
 const transAbierto = ref(false)
+const abriendoCv = ref<string | null>(null)
+
+async function verCv(a: { id: string; nombre: string }) {
+  errorAviso.value = ''
+  abriendoCv.value = a.id
+  // La pestaña se abre antes de pedir la URL para que el navegador no la bloquee.
+  const ventana = window.open('about:blank', '_blank')
+  try {
+    const url = await aulaService.urlDelCv(claseId.value, a.id)
+    if (ventana) ventana.location.href = url
+    else window.location.href = url
+  } catch (e) {
+    ventana?.close()
+    errorAviso.value = mensajeDeError(e, `No se pudo abrir el CV de ${a.nombre}.`)
+  } finally {
+    abriendoCv.value = null
+  }
+}
 const alumnoTrans = ref<{ id: string; nombre: string } | null>(null)
 
 function verTransacciones(a: { id: string; nombre: string; apellidos: string }) {
@@ -449,6 +467,7 @@ async function confirmarEliminar() {
                 <th scope="col" class="num">Por cobrar</th>
                 <th scope="col" class="num">Fines</th>
                 <th scope="col" class="num">{{ soloLectura ? 'Saldo al terminar' : 'Total' }}</th>
+                <th scope="col">CV</th>
                 <th scope="col"><span class="solo-lector">Transacciones</span></th>
               </tr>
             </thead>
@@ -468,6 +487,18 @@ async function confirmarEliminar() {
                 <td class="num pendiente">{{ dinero(a.bonusPorCobrar) }}</td>
                 <td class="num negativo">{{ dinero(a.fines) }}</td>
                 <td class="num fuerte" :class="{ negativo: Number(a.saldo) < 0 }">{{ dinero(a.saldo) }}</td>
+                <td>
+                  <button
+                    v-if="a.tieneCv"
+                    type="button"
+                    class="btn secundario chico"
+                    :disabled="abriendoCv === a.id"
+                    @click="verCv(a)"
+                  >
+                    Ver CV<span class="solo-lector"> de {{ a.nombre }} {{ a.apellidos }}</span>
+                  </button>
+                  <span v-else class="sin-cv">Sin CV</span>
+                </td>
                 <td class="num">
                   <button type="button" class="btn info chico" @click="verTransacciones(a)">
                     Ver transacciones<span class="solo-lector"> de {{ a.nombre }} {{ a.apellidos }}</span>
@@ -689,6 +720,11 @@ async function confirmarEliminar() {
 
 .carne {
   display: block;
+  color: var(--color-texto-suave);
+}
+
+.sin-cv {
+  font-size: 0.85rem;
   color: var(--color-texto-suave);
 }
 
